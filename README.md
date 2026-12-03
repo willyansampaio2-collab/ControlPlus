@@ -1,4 +1,4 @@
-# Control+
+# ControlPlus
 
 Aplicativo mobile desenvolvido em React Native com Expo, com API Java Spring Boot e PostgreSQL, para monitoramento e controle de hábitos e vícios.
 
@@ -15,19 +15,25 @@ O projeto usa a API Java com PostgreSQL como back-end. O Firebase, citado em ver
 ## Estrutura do Projeto
 
 ```
-app/              telas (rotas do Expo Router); app/(tabs) são as abas após o login
-src/components/   componentes visuais (Tela, Header, Cartao, PrimaryButton, VicioSelector, CalendarioProgresso...)
+app/              telas (rotas do Expo Router); app/(tabs) são as abas e app/(conta) as telas da conta, ambas só com login
+src/components/   componentes visuais do tema neon (Tela, Campo, Cartao, PrimaryButton, AnelProgresso, GraficoLinha, Chips, BarraAbas...)
 src/context/      sessão do usuário (AuthContext)
-src/hooks/        useCarregar: busca dados da API ao abrir a tela
+src/hooks/        useCarregar (busca dados ao abrir a tela) e useProgresso (resumo, registros, pontos)
 src/services/     comunicação com a API (único lugar que usa fetch)
 src/types/        tipos dos dados da API
-src/utils/        validação de formulários, datas, calendário e frases
-src/styles/       cores e estilos
+src/utils/        validação, datas, calendário, pontos/conquistas (gamificacao) e estatísticas por período
+src/styles/       cores, degradês, fonte Poppins e estilos de texto
 src/__tests__/    testes do app (Jest)
 assets/images/    imagens e ícones do app
 public/           arquivos do PWA (manifesto, ícones, service worker)
 backend/          API Spring Boot (ver backend/README.md)
 ```
+
+## Pontos e conquistas
+
+Calculados no app a partir dos registros diários (`src/utils/gamificacao.ts`), sem tabela no banco:
+dia sem recaída +10, recaída registrada +2, conquista desbloqueada +50, meta concluída +100.
+Conquistas: primeiro registro, 3/7/14/30 dias seguidos e 10 dias sem recaída no total.
 
 ## Integrantes
 
