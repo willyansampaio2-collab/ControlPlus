@@ -8,6 +8,7 @@ import org.springframework.web.server.ResponseStatusException;
 import org.springframework.http.HttpStatus;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Locale;
 
 // Service: concentra as regras do cadastro, sem receber requisicoes HTTP.
 @Service
@@ -29,11 +30,11 @@ public class UsuarioService {
 
     public UsuarioResponse criar(UsuarioRequest dados) {
         if (repository.existsByEmailIgnoreCase(dados.email())) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "E-mail ja cadastrado");
+            throw emailDuplicado();
         }
         Usuario usuario = new Usuario();
         usuario.setNome(dados.nome());
-        usuario.setEmail(dados.email());
+        usuario.setEmail(normalizar(dados.email()));
         usuario.setMetaDias(dados.metaDias());
         usuario.setDataInicio(LocalDate.now());
         return converter(repository.save(usuario));
@@ -44,10 +45,10 @@ public class UsuarioService {
         // Nao permite que a atualizacao use o e-mail de outro usuario.
         if (!usuario.getEmail().equalsIgnoreCase(dados.email())
                 && repository.existsByEmailIgnoreCase(dados.email())) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "E-mail ja cadastrado");
+            throw emailDuplicado();
         }
         usuario.setNome(dados.nome());
-        usuario.setEmail(dados.email());
+        usuario.setEmail(normalizar(dados.email()));
         usuario.setMetaDias(dados.metaDias());
         return converter(repository.save(usuario));
     }
@@ -59,7 +60,18 @@ public class UsuarioService {
 
     private Usuario encontrar(Long id) {
         return repository.findById(id).orElseThrow(() ->
-            new ResponseStatusException(HttpStatus.NOT_FOUND, "Usuario nao encontrado"));
+            new ResponseStatusException(HttpStatus.NOT_FOUND, "Usuário não encontrado"));
+    }
+
+    // 409 (Conflict), o mesmo código usado para progresso duplicado.
+    private ResponseStatusException emailDuplicado() {
+        return new ResponseStatusException(HttpStatus.CONFLICT, "E-mail já cadastrado");
+    }
+
+    // Guardar o e-mail em minúsculas faz a restrição UNIQUE do banco valer
+    // também para "A@x.com" e "a@x.com".
+    private String normalizar(String email) {
+        return email.trim().toLowerCase(Locale.ROOT);
     }
 
     private UsuarioResponse converter(Usuario usuario) {

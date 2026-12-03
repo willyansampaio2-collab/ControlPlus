@@ -10,7 +10,6 @@ import java.util.List;
 // Controller: recebe as requisicoes e devolve respostas HTTP.
 @RestController
 @RequestMapping("/usuarios")
-@CrossOrigin(origins = "*") // Apenas para demonstracao local na faculdade.
 public class UsuarioController {
     private final UsuarioService service;
 
