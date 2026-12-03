@@ -1,6 +1,9 @@
 import { router } from "expo-router";
 import { useState } from "react";
-import { ActivityIndicator, Text, TextInput, TouchableOpacity, View } from "react-native";
+import { Text, TextInput, TouchableOpacity } from "react-native";
+import Header from "../src/components/Header";
+import PrimaryButton from "../src/components/PrimaryButton";
+import Tela from "../src/components/Tela";
 import { useAuth } from "../src/context/AuthContext";
 import { Colors } from "../src/styles/colors";
 import { Global } from "../src/styles/global";
@@ -33,10 +36,8 @@ export default function LoginScreen() {
   }
 
   return (
-    <View style={[Global.tela, Global.centro]}>
-      <Text style={Global.titulo}>Login</Text>
-
-      <Text style={Global.subtitulo}>Que bom ter você de volta.</Text>
+    <Tela centralizado>
+      <Header logo titulo="Entrar" subtitulo="Que bom ter você de volta." />
 
       <TextInput
         style={Global.input}
@@ -55,17 +56,16 @@ export default function LoginScreen() {
         value={senha}
         onChangeText={setSenha}
         secureTextEntry
+        onSubmitEditing={enviar}
       />
 
-      <TouchableOpacity style={Global.botao} onPress={enviar} disabled={enviando}>
-        {enviando ? <ActivityIndicator color={Colors.text} /> : <Text style={Global.textoBotao}>Entrar</Text>}
-      </TouchableOpacity>
+      <PrimaryButton titulo="Entrar" onPress={enviar} carregando={enviando} />
 
       {mensagem !== "" && <Text style={Global.erro}>{mensagem}</Text>}
 
       <TouchableOpacity onPress={() => router.push("/register")}>
         <Text style={Global.link}>Não possui conta? Cadastre-se</Text>
       </TouchableOpacity>
-    </View>
+    </Tela>
   );
 }
