@@ -1,55 +1,57 @@
-import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
+import { useState } from "react";
+import { ActivityIndicator, Text } from "react-native";
+import CabecalhoTela from "../../src/components/CabecalhoTela";
 import CalendarioProgresso from "../../src/components/CalendarioProgresso";
 import Cartao from "../../src/components/Cartao";
-import Header from "../../src/components/Header";
+import Chips from "../../src/components/Chips";
+import ItemLinhaTempo from "../../src/components/ItemLinhaTempo";
 import Tela from "../../src/components/Tela";
-import { useSessao } from "../../src/context/AuthContext";
-import { useCarregar } from "../../src/hooks/useCarregar";
-import { progressos } from "../../src/services/controlplus";
+import { useProgresso } from "../../src/hooks/useProgresso";
 import { Colors } from "../../src/styles/colors";
 import { Global } from "../../src/styles/global";
-import { formatarData } from "../../src/utils/datas";
+import { quando } from "../../src/utils/estatisticas";
+
+type Filtro = "tudo" | "metas" | "conquistas" | "calendario";
+
+const FILTROS: { valor: Filtro; rotulo: string }[] = [
+  { valor: "tudo", rotulo: "Tudo" },
+  { valor: "metas", rotulo: "Metas" },
+  { valor: "conquistas", rotulo: "Conquistas" },
+  // Além do modelo: mantém o calendário de progresso, que já existia.
+  { valor: "calendario", rotulo: "Calendário" },
+];
 
 export default function History() {
-  const { token, usuario } = useSessao();
-  const { dados: registros, erro, carregando } = useCarregar(() => progressos.listar(token, usuario.id));
+  const { registros, gamificacao, erro, carregando } = useProgresso();
+  const [filtro, setFiltro] = useState<Filtro>("tudo");
+
+  const eventos = (gamificacao?.eventos ?? []).filter((e) =>
+    filtro === "tudo" ? true : filtro === "conquistas" ? e.tipo === "conquista" : e.tipo !== "conquista",
+  );
 
   return (
     <Tela>
-      <Header titulo="Histórico" subtitulo="Acompanhe sua jornada" />
+      <CabecalhoTela titulo="Histórico" icone="calendar-month-outline" />
+      <Chips opcoes={FILTROS} valor={filtro} onChange={setFiltro} />
 
-      {carregando && !registros && <ActivityIndicator color={Colors.primaryLight} />}
+      {carregando && <ActivityIndicator color={Colors.primaryLight} />}
       {erro && <Text style={Global.erro}>{erro}</Text>}
 
-      {registros && (
-        <>
-          <CalendarioProgresso registros={registros} />
+      {registros && filtro === "calendario" && <CalendarioProgresso registros={registros} />}
 
-          <Text style={Global.secao}>REGISTROS</Text>
-          {registros.length === 0 && (
-            <Text style={Global.vazio}>Nenhum registro ainda. Registre seu primeiro dia na tela inicial.</Text>
+      {gamificacao && filtro !== "calendario" && (
+        <Cartao style={{ paddingVertical: 4 }}>
+          {eventos.length === 0 ? (
+            <Text style={[Global.vazio, { marginVertical: 20 }]}>
+              {filtro === "conquistas"
+                ? "Nenhuma conquista ainda. A primeira vem com o primeiro registro!"
+                : "Nenhum registro ainda. Registre seu primeiro dia na tela inicial."}
+            </Text>
+          ) : (
+            eventos.map((evento) => <ItemLinhaTempo key={evento.chave} evento={evento} quando={quando(evento.data)} />)
           )}
-          {registros.map((item) => (
-            <Cartao key={item.id} style={styles.item}>
-              <View style={[styles.marca, { backgroundColor: item.metaCumprida ? Colors.success : Colors.error }]} />
-              <View style={styles.textos}>
-                <Text style={styles.titulo}>{item.metaCumprida ? "Dia sem recaída" : "Recaída registrada"}</Text>
-                {item.observacoes ? <Text style={styles.obs}>{item.observacoes}</Text> : null}
-                <Text style={styles.data}>{formatarData(item.data)}</Text>
-              </View>
-            </Cartao>
-          ))}
-        </>
+        </Cartao>
       )}
     </Tela>
   );
 }
-
-const styles = StyleSheet.create({
-  item: { flexDirection: "row", gap: 14, alignItems: "stretch" },
-  marca: { width: 5, borderRadius: 3 },
-  textos: { flex: 1 },
-  titulo: { color: Colors.text, fontSize: 17, fontWeight: "600" },
-  obs: { color: Colors.textSecondary, marginTop: 4, fontSize: 15 },
-  data: { color: Colors.primaryLight, marginTop: 6, fontSize: 13 },
-});

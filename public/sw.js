@@ -1,7 +1,7 @@
-// Service worker do PWA Control+.
+// Service worker do PWA ControlPlus.
 // - Guarda os arquivos do app (HTML, JS, imagens) para abrir rápido e sem rede.
 // - NÃO guarda respostas da API: os dados do usuário sempre vêm do servidor.
-const CACHE = "controlplus-v1";
+const CACHE = "controlplus-v2";
 
 self.addEventListener("install", (evento) => {
   evento.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(["/", "/manifest.json"])));

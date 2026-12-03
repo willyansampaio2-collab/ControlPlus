@@ -1,21 +1,19 @@
-import { Ionicons } from "@expo/vector-icons";
-import { ComponentProps } from "react";
-import { StyleSheet, Text, TextInput, TouchableOpacity, View } from "react-native";
+import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { Colors } from "../styles/colors";
-import { Global } from "../styles/global";
+import { Fontes } from "../styles/fontes";
 import type { VicioOpcao } from "../types/api";
-
-type NomeIcone = ComponentProps<typeof Ionicons>["name"];
+import Campo from "./Campo";
+import Icone, { NomeIcone } from "./Icone";
 
 // Ícone de cada código do catálogo da API (GET /vicios).
 const ICONES: Record<string, NomeIcone> = {
-  CIGARRO: "flame",
-  ALCOOL: "wine",
-  APOSTAS: "dice",
-  REDES_SOCIAIS: "phone-portrait",
-  JOGOS: "game-controller",
-  ACUCAR: "ice-cream",
-  OUTRO: "ellipsis-horizontal",
+  CIGARRO: "smoking",
+  ALCOOL: "glass-wine",
+  APOSTAS: "dice-5-outline",
+  REDES_SOCIAIS: "cellphone",
+  JOGOS: "controller-classic-outline",
+  ACUCAR: "candy-outline",
+  OUTRO: "dots-horizontal",
 };
 
 type Props = {
@@ -26,7 +24,7 @@ type Props = {
   onDescricao: (texto: string) => void;
 };
 
-// Seletor de vício em "chips". Com "Outro", aparece o campo de descrição.
+// Seletor de vício em "pílulas". Com "Outro", aparece o campo de descrição.
 export default function VicioSelector({ opcoes, valor, descricao, onChange, onDescricao }: Props) {
   return (
     <View>
@@ -42,7 +40,7 @@ export default function VicioSelector({ opcoes, valor, descricao, onChange, onDe
               accessibilityRole="radio"
               accessibilityState={{ checked: ativo }}
             >
-              <Ionicons name={ICONES[opcao.codigo] ?? "ellipse"} size={18} color={ativo ? Colors.text : Colors.primaryLight} />
+              <Icone nome={ICONES[opcao.codigo] ?? "circle-outline"} tamanho={18} cor={ativo ? Colors.text : Colors.primaryLight} />
               <Text style={[styles.textoChip, ativo && styles.textoAtivo]}>{opcao.nome}</Text>
             </TouchableOpacity>
           );
@@ -50,10 +48,9 @@ export default function VicioSelector({ opcoes, valor, descricao, onChange, onDe
       </View>
 
       {valor === "OUTRO" && (
-        <TextInput
-          style={Global.input}
+        <Campo
+          icone="pencil-outline"
           placeholder="Qual? (ex.: café, compras)"
-          placeholderTextColor={Colors.textSecondary}
           value={descricao}
           onChangeText={onDescricao}
           maxLength={60}
@@ -64,20 +61,20 @@ export default function VicioSelector({ opcoes, valor, descricao, onChange, onDe
 }
 
 const styles = StyleSheet.create({
-  rotulo: { color: Colors.textSecondary, marginBottom: 10, marginTop: 4 },
+  rotulo: { color: Colors.textSecondary, fontFamily: Fontes.normal, fontSize: 13, marginBottom: 10, marginTop: 6 },
   grade: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginBottom: 14 },
   chip: {
     flexDirection: "row",
     alignItems: "center",
     gap: 6,
-    paddingVertical: 10,
-    paddingHorizontal: 14,
+    paddingVertical: 9,
+    paddingHorizontal: 13,
     borderRadius: 999,
     borderWidth: 1,
     borderColor: Colors.border,
-    backgroundColor: Colors.card,
+    backgroundColor: "rgba(22, 16, 70, 0.75)",
   },
-  chipAtivo: { backgroundColor: Colors.primary, borderColor: Colors.primaryLight },
-  textoChip: { color: Colors.textSecondary, fontSize: 14 },
-  textoAtivo: { color: Colors.text, fontWeight: "600" },
+  chipAtivo: { backgroundColor: Colors.primary, borderColor: Colors.primaryLight, boxShadow: "0 0 14px rgba(168, 85, 247, 0.6)" },
+  textoChip: { color: Colors.textSecondary, fontFamily: Fontes.normal, fontSize: 13 },
+  textoAtivo: { color: Colors.text, fontFamily: Fontes.semi },
 });

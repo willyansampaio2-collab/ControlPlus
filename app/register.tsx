@@ -1,7 +1,8 @@
 import { router } from "expo-router";
 import { useState } from "react";
-import { Text, TextInput, TouchableOpacity } from "react-native";
-import Header from "../src/components/Header";
+import { StyleSheet, Text, View } from "react-native";
+import Campo from "../src/components/Campo";
+import Logo from "../src/components/Logo";
 import PrimaryButton from "../src/components/PrimaryButton";
 import Tela from "../src/components/Tela";
 import VicioSelector from "../src/components/VicioSelector";
@@ -10,6 +11,7 @@ import { useCarregar } from "../src/hooks/useCarregar";
 import { ApiError } from "../src/services/api";
 import { vicios } from "../src/services/controlplus";
 import { Colors } from "../src/styles/colors";
+import { Fontes } from "../src/styles/fontes";
 import { Global } from "../src/styles/global";
 import { validarCadastro } from "../src/utils/validacao";
 
@@ -57,8 +59,26 @@ export default function RegisterScreen() {
 
   return (
     <Tela>
-      <Header logo titulo="Criar conta" subtitulo="Escolha o que quer controlar e defina sua meta." />
+      <View style={styles.topo}>
+        <Logo tamanho={96} />
+        <Text style={styles.titulo}>Criar sua conta</Text>
+        <Text style={Global.subtitulo}>Comece sua jornada hoje mesmo</Text>
+      </View>
 
+      <Campo icone="account-outline" placeholder="Nome completo" value={nome} onChangeText={setNome} autoComplete="name" />
+      <Campo
+        icone="email-outline"
+        placeholder="E-mail"
+        value={email}
+        onChangeText={setEmail}
+        autoCapitalize="none"
+        keyboardType="email-address"
+        autoComplete="email"
+      />
+      <Campo icone="lock-outline" senha placeholder="Senha" value={senha} onChangeText={setSenha} />
+      <Campo icone="lock-outline" senha placeholder="Confirmar senha" value={confirmarSenha} onChangeText={setConfirmarSenha} />
+
+      {/* Além do modelo: o app precisa saber o que acompanhar e por quantos dias. */}
       {catalogo.dados ? (
         <VicioSelector
           opcoes={catalogo.dados}
@@ -70,60 +90,31 @@ export default function RegisterScreen() {
       ) : (
         catalogo.erro && <Text style={Global.erro}>{catalogo.erro}</Text>
       )}
-
-      <TextInput
-        style={Global.input}
-        placeholder="Digite seu nome"
-        placeholderTextColor={Colors.textSecondary}
-        value={nome}
-        onChangeText={setNome}
-      />
-
-      <TextInput
-        style={Global.input}
-        placeholder="Digite seu e-mail"
-        placeholderTextColor={Colors.textSecondary}
-        value={email}
-        onChangeText={setEmail}
-        autoCapitalize="none"
-        keyboardType="email-address"
-      />
-
-      <TextInput
-        style={Global.input}
-        placeholder="Digite sua senha"
-        placeholderTextColor={Colors.textSecondary}
-        value={senha}
-        onChangeText={setSenha}
-        secureTextEntry
-      />
-
-      <TextInput
-        style={Global.input}
-        placeholder="Confirme sua senha"
-        placeholderTextColor={Colors.textSecondary}
-        value={confirmarSenha}
-        onChangeText={setConfirmarSenha}
-        secureTextEntry
-      />
-
-      <Text style={Global.rotulo}>Meta (dias sem o vício)</Text>
-      <TextInput
-        style={Global.input}
-        placeholder="Ex.: 30"
-        placeholderTextColor={Colors.textSecondary}
+      <Campo
+        icone="bullseye-arrow"
+        placeholder="Meta em dias (ex.: 30)"
         value={metaDias}
         onChangeText={setMetaDias}
         keyboardType="number-pad"
+        accessibilityLabel="Meta em dias sem o vício"
       />
 
-      <PrimaryButton titulo="Cadastrar" onPress={enviar} carregando={enviando} />
-
+      <PrimaryButton titulo="Cadastrar" seta onPress={enviar} carregando={enviando} />
       {mensagem !== "" && <Text style={Global.erro}>{mensagem}</Text>}
 
-      <TouchableOpacity onPress={() => router.push("/login")}>
-        <Text style={Global.link}>Já tem conta? Entre</Text>
-      </TouchableOpacity>
+      <Text style={styles.jaTem}>
+        Já tem uma conta?{" "}
+        <Text style={styles.entrar} onPress={() => router.push("/login")}>
+          Entrar
+        </Text>
+      </Text>
     </Tela>
   );
 }
+
+const styles = StyleSheet.create({
+  topo: { alignItems: "center", marginTop: 12, marginBottom: 24 },
+  titulo: { color: Colors.text, fontFamily: Fontes.semi, fontSize: 20, marginTop: 18, marginBottom: 2 },
+  jaTem: { color: Colors.textSecondary, fontFamily: Fontes.normal, fontSize: 13, textAlign: "center", marginTop: 20 },
+  entrar: { color: Colors.accent, fontFamily: Fontes.semi },
+});

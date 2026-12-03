@@ -14,11 +14,11 @@ export default function Root({ children }: PropsWithChildren) {
         <meta name="description" content="Acompanhe e controle vícios e hábitos prejudiciais." />
         <meta name="apple-mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-        <meta name="apple-mobile-web-app-title" content="Control+" />
+        <meta name="apple-mobile-web-app-title" content="ControlPlus" />
         <link rel="manifest" href="/manifest.json" />
         <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
         <ScrollViewStyleReset />
-        <style dangerouslySetInnerHTML={{ __html: "body{background-color:#040012;}" }} />
+        <style dangerouslySetInnerHTML={{ __html: "body{background-color:#05031A;}" }} />
         <script dangerouslySetInnerHTML={{ __html: registrarServiceWorker }} />
       </head>
       <body>{children}</body>

@@ -1,19 +1,19 @@
 {
   "expo": {
-    "name": "Control+",
+    "name": "ControlPlus",
     "slug": "ControlPlus",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "controlevicios",
-    "userInterfaceStyle": "automatic",
+    "userInterfaceStyle": "dark",
     "newArchEnabled": true,
     "ios": {
       "supportsTablet": true
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#040012",
+        "backgroundColor": "#05031A",
         "foregroundImage": "./assets/images/adaptive-icon.png"
       },
       "edgeToEdgeEnabled": true,
@@ -22,10 +22,10 @@
     "web": {
       "output": "static",
       "favicon": "./public/favicon.png",
-      "name": "Control+",
-      "shortName": "Control+",
+      "name": "ControlPlus",
+      "shortName": "ControlPlus",
       "themeColor": "#9D4EDD",
-      "backgroundColor": "#040012"
+      "backgroundColor": "#05031A"
     },
     "plugins": [
       "expo-router",
@@ -35,10 +35,11 @@
           "image": "./assets/images/logo.png",
           "imageWidth": 200,
           "resizeMode": "contain",
-          "backgroundColor": "#040012"
+          "backgroundColor": "#05031A"
         }
       ],
-      "expo-secure-store"
+      "expo-secure-store",
+      "expo-notifications"
     ],
     "experiments": {
       "typedRoutes": true,
