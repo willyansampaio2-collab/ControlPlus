@@ -15,8 +15,8 @@ export default function Root({ children }: PropsWithChildren) {
         <meta name="apple-mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
         <meta name="apple-mobile-web-app-title" content="ControlPlus" />
-        <link rel="manifest" href="/manifest.json" />
-        <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+        <link rel="manifest" href={`${BASE}/manifest.json`} />
+        <link rel="apple-touch-icon" href={`${BASE}/icons/apple-touch-icon.png`} />
         <ScrollViewStyleReset />
         <style dangerouslySetInnerHTML={{ __html: "body{background-color:#05031A;}" }} />
         <script dangerouslySetInnerHTML={{ __html: registrarServiceWorker }} />
@@ -26,10 +26,13 @@ export default function Root({ children }: PropsWithChildren) {
   );
 }
 
+// Caminho de publicação (ex.: "/ControlPlus" no GitHub Pages); vazio localmente.
+const BASE = process.env.EXPO_BASE_URL ?? "";
+
 const registrarServiceWorker = `
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", function () {
-    navigator.serviceWorker.register("/sw.js").catch(function (erro) {
+    navigator.serviceWorker.register("${BASE}/sw.js").catch(function (erro) {
       console.warn("Service worker não registrado:", erro);
     });
   });
