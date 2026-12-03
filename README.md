@@ -15,9 +15,15 @@ O projeto usa a API Java com PostgreSQL como back-end. O Firebase, citado em ver
 ## Estrutura do Projeto
 
 ```
-app/              telas (rotas do Expo Router)
+app/              telas (rotas do Expo Router); app/(tabs) são as abas após o login
 src/components/   componentes reutilizáveis
+src/context/      sessão do usuário (AuthContext)
+src/hooks/        useCarregar: busca dados da API ao abrir a tela
+src/services/     comunicação com a API (único lugar que usa fetch)
+src/types/        tipos dos dados da API
+src/utils/        validação de formulários e datas
 src/styles/       cores e estilos
+src/__tests__/    testes do app (Jest)
 assets/images/    imagens
 backend/          API Spring Boot (ver backend/README.md)
 ```
@@ -34,13 +40,17 @@ backend/          API Spring Boot (ver backend/README.md)
 
 ## Como executar
 
-**App:** na pasta raiz, `npm install` e depois `npm start`.
+1. **API:** veja [backend/README.md](backend/README.md) (precisa de JDK 17, Maven e PostgreSQL). Ela roda em `http://localhost:8080`.
+2. **App:** na pasta raiz, `npm install` e depois `npm start`.
+   - No navegador (`w` no terminal do Expo), o app usa `http://localhost:8080`.
+   - No celular com Expo Go, o app usa o IP do computador que roda o Expo, na porta 8080. Celular e computador precisam estar na mesma rede Wi-Fi.
+   - Para outro endereço, crie `.env.local` a partir de `.env.example`.
 
-**API:** veja [backend/README.md](backend/README.md) (precisa de JDK 17, Maven e PostgreSQL).
+O app abre na tela inicial; crie uma conta (nome, e-mail, senha e meta em dias) e registre o progresso de cada dia. A sessão fica só na memória: ao fechar o app, é preciso entrar de novo.
 
 ## Verificações
 
-- App: `npm run lint` e `npx tsc --noEmit`
+- App: `npm run lint`, `npx tsc --noEmit` e `npm test`
 - API: `cd backend && mvn test`
 
 ## Objetivo

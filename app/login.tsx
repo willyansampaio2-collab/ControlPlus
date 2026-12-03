@@ -1,46 +1,47 @@
 import { router } from "expo-router";
 import { useState } from "react";
-import {
-  StyleSheet,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  View,
-} from "react-native";
+import { ActivityIndicator, Text, TextInput, TouchableOpacity, View } from "react-native";
+import { useAuth } from "../src/context/AuthContext";
+import { Colors } from "../src/styles/colors";
+import { Global } from "../src/styles/global";
+import { validarLogin } from "../src/utils/validacao";
 
 export default function LoginScreen() {
+  const { entrar } = useAuth();
   const [email, setEmail] = useState("");
   const [senha, setSenha] = useState("");
   const [mensagem, setMensagem] = useState("");
+  const [enviando, setEnviando] = useState(false);
 
-  function validarLogin() {
-    if (!email.trim() || !senha.trim()) {
-      setMensagem("Preencha todos os campos.");
+  async function enviar() {
+    const erro = validarLogin(email, senha);
+    if (erro) {
+      setMensagem(erro);
       return;
     }
 
-    const emailValido = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
-    if (!emailValido.test(email)) {
-      setMensagem("Digite um e-mail válido.");
-      return;
+    setEnviando(true);
+    setMensagem("");
+    try {
+      await entrar(email, senha);
+      router.replace("/home");
+    } catch (e) {
+      setMensagem(e instanceof Error ? e.message : "Não foi possível entrar.");
+    } finally {
+      setEnviando(false);
     }
-
-    if (senha.length < 6) {
-      setMensagem("A senha deve ter pelo menos 6 caracteres.");
-      return;
-    }
-
-    setMensagem("Login válido!");
   }
 
   return (
-    <View style={styles.container}>
-      <Text style={styles.titulo}>Login</Text>
+    <View style={[Global.tela, Global.centro]}>
+      <Text style={Global.titulo}>Login</Text>
+
+      <Text style={Global.subtitulo}>Que bom ter você de volta.</Text>
 
       <TextInput
-        style={styles.input}
+        style={Global.input}
         placeholder="Digite seu e-mail"
+        placeholderTextColor={Colors.textSecondary}
         value={email}
         onChangeText={setEmail}
         autoCapitalize="none"
@@ -48,73 +49,23 @@ export default function LoginScreen() {
       />
 
       <TextInput
-        style={styles.input}
+        style={Global.input}
         placeholder="Digite sua senha"
+        placeholderTextColor={Colors.textSecondary}
         value={senha}
         onChangeText={setSenha}
         secureTextEntry
       />
 
-      <TouchableOpacity style={styles.botao} onPress={validarLogin}>
-        <Text style={styles.textoBotao}>Entrar</Text>
+      <TouchableOpacity style={Global.botao} onPress={enviar} disabled={enviando}>
+        {enviando ? <ActivityIndicator color={Colors.text} /> : <Text style={Global.textoBotao}>Entrar</Text>}
       </TouchableOpacity>
 
-      {mensagem !== "" && <Text style={styles.mensagem}>{mensagem}</Text>}
+      {mensagem !== "" && <Text style={Global.erro}>{mensagem}</Text>}
 
       <TouchableOpacity onPress={() => router.push("/register")}>
-        <Text style={styles.link}>Não possui conta? Cadastre-se</Text>
+        <Text style={Global.link}>Não possui conta? Cadastre-se</Text>
       </TouchableOpacity>
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    padding: 24,
-    justifyContent: "center",
-    backgroundColor: "#fff",
-  },
-
-  titulo: {
-    fontSize: 30,
-    fontWeight: "bold",
-    textAlign: "center",
-    marginBottom: 30,
-  },
-
-  input: {
-    borderWidth: 1,
-    borderColor: "#ccc",
-    borderRadius: 8,
-    padding: 12,
-    marginBottom: 12,
-  },
-
-  botao: {
-    backgroundColor: "#2563eb",
-    padding: 14,
-    borderRadius: 8,
-    marginTop: 8,
-  },
-
-  textoBotao: {
-    color: "#fff",
-    textAlign: "center",
-    fontWeight: "bold",
-    fontSize: 16,
-  },
-
-  mensagem: {
-    marginTop: 16,
-    textAlign: "center",
-    fontSize: 14,
-  },
-
-  link: {
-    marginTop: 20,
-    textAlign: "center",
-    color: "#2563eb",
-    fontWeight: "600",
-  },
-});
