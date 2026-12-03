@@ -44,6 +44,15 @@ public class UsuarioController {
         return service.atualizar(id, dados);
     }
 
+    // 204 sem corpo: a senha nunca volta na resposta.
+    @PutMapping("/{id}/senha")
+    public ResponseEntity<Void> alterarSenha(@AuthenticationPrincipal Jwt token, @PathVariable Long id,
+            @Valid @RequestBody AlterarSenhaRequest dados) {
+        AcessoUsuario.exigirDono(token, id);
+        service.alterarSenha(id, dados);
+        return ResponseEntity.noContent().build();
+    }
+
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> excluir(@AuthenticationPrincipal Jwt token, @PathVariable Long id) {
         AcessoUsuario.exigirDono(token, id);
