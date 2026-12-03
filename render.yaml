@@ -1,0 +1,20 @@
+# Blueprint do Render: cria a API no plano gratuito a partir deste repositório.
+# No Render: New > Blueprint > escolher este repositório. Ele pede o DATABASE_URL
+# (endereço do banco no Neon); o segredo do JWT é gerado pelo próprio Render.
+services:
+  - type: web
+    name: controlplus-api
+    runtime: docker
+    plan: free
+    region: virginia # mesma região do banco no Neon (us-east-1), menor latência
+    rootDir: backend
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /vicios
+    autoDeploy: true
+    envVars:
+      - key: DATABASE_URL
+        sync: false
+      - key: JWT_SEGREDO
+        generateValue: true
+      - key: CORS_ORIGENS
+        value: https://willyansampaio2-collab.github.io

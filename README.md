@@ -29,6 +29,10 @@ public/           arquivos do PWA (manifesto, ícones, service worker)
 backend/          API Spring Boot (ver backend/README.md)
 ```
 
+## Publicação
+
+App no GitHub Pages, API no Render e banco no Neon, todos no plano gratuito. Passo a passo em [PUBLICACAO.md](PUBLICACAO.md).
+
 ## Integração contínua
 
 Todo PR roda `.github/workflows/ci.yml`: no app, tipos (TypeScript), lint, testes (Jest) e build web;

@@ -67,6 +67,8 @@ jobs:
         run: mvn -B -ntp test
       - name: Empacotar
         run: mvn -B -ntp -DskipTests package
+      - name: Imagem Docker usada na publicação (Render)
+        run: docker build -q -t controlplus-api .
       - name: Teste de fumaça com PostgreSQL (Flyway + rotas principais)
         run: |
           java -jar target/controlplus-0.0.1-SNAPSHOT.jar > api.log 2>&1 &
