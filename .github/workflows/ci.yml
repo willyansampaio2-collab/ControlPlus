@@ -1,0 +1,73 @@
+# Integração contínua: confere o app e a API em todo PR e em todo push na main.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+# Um push novo no mesmo PR cancela a execução anterior (economiza minutos).
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  app:
+    name: App (Expo)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Tipos (TypeScript)
+        run: npx tsc --noEmit
+      - name: Lint
+        run: npm run lint
+      - name: Testes (Jest)
+        run: npm test -- --ci
+      - name: Build web/PWA
+        run: npx expo export -p web
+
+  api:
+    name: API (Spring Boot)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: backend
+    # PostgreSQL de verdade para o teste de fumaça (os testes do Maven usam H2).
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: controlplus
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+          cache: maven
+      - name: Testes de integração (H2)
+        run: mvn -B -ntp test
+      - name: Empacotar
+        run: mvn -B -ntp -DskipTests package
+      - name: Teste de fumaça com PostgreSQL (Flyway + rotas principais)
+        run: |
+          java -jar target/controlplus-0.0.1-SNAPSHOT.jar > api.log 2>&1 &
+          ./scripts/smoke-api.sh || { tail -80 api.log; exit 1; }

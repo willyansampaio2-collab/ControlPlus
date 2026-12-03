@@ -29,6 +29,11 @@ public/           arquivos do PWA (manifesto, ícones, service worker)
 backend/          API Spring Boot (ver backend/README.md)
 ```
 
+## Integração contínua
+
+Todo PR roda `.github/workflows/ci.yml`: no app, tipos (TypeScript), lint, testes (Jest) e build web;
+na API, os testes do Maven e um teste de fumaça com PostgreSQL de verdade (`backend/scripts/smoke-api.sh`).
+
 ## Pontos e conquistas
 
 Calculados no app a partir dos registros diários (`src/utils/gamificacao.ts`), sem tabela no banco:
