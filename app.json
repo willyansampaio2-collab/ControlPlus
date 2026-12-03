@@ -4,7 +4,7 @@
     "slug": "ControlPlus",
     "version": "1.0.0",
     "orientation": "portrait",
-    "icon": "./assets/images/logo.png",
+    "icon": "./assets/images/icon.png",
     "scheme": "controlevicios",
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
@@ -14,14 +14,18 @@
     "android": {
       "adaptiveIcon": {
         "backgroundColor": "#040012",
-        "foregroundImage": "./assets/images/logo.png"
+        "foregroundImage": "./assets/images/adaptive-icon.png"
       },
       "edgeToEdgeEnabled": true,
       "predictiveBackGestureEnabled": false
     },
     "web": {
       "output": "static",
-      "favicon": "./assets/images/logo.png"
+      "favicon": "./public/favicon.png",
+      "name": "Control+",
+      "shortName": "Control+",
+      "themeColor": "#9D4EDD",
+      "backgroundColor": "#040012"
     },
     "plugins": [
       "expo-router",
@@ -33,7 +37,8 @@
           "resizeMode": "contain",
           "backgroundColor": "#040012"
         }
-      ]
+      ],
+      "expo-secure-store"
     ],
     "experiments": {
       "typedRoutes": true,
