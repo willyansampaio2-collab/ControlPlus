@@ -6,11 +6,17 @@ import Cartao from "../../src/components/Cartao";
 import Chips from "../../src/components/Chips";
 import Icone, { NomeIcone } from "../../src/components/Icone";
 import Tela from "../../src/components/Tela";
+import BarraProgresso from "../../src/components/BarraProgresso";
+import { useCarregar } from "../../src/hooks/useCarregar";
 import { useProgresso } from "../../src/hooks/useProgresso";
+import { gatilhos } from "../../src/services/controlplus";
 import { Colors } from "../../src/styles/colors";
 import { Fontes } from "../../src/styles/fontes";
 import { Global } from "../../src/styles/global";
 import { resumirPeriodo } from "../../src/utils/estatisticas";
+import { contarGatilhos } from "../../src/utils/gamificacao";
+import { HUMORES } from "../../src/utils/humor";
+import { formatarMoeda } from "../../src/utils/moeda";
 
 type Periodo = "7" | "30" | "90";
 const PERIODOS: { valor: Periodo; rotulo: string }[] = [
@@ -21,15 +27,22 @@ const PERIODOS: { valor: Periodo; rotulo: string }[] = [
 
 // Estatísticas por período, calculadas dos registros; % de meta e sequências vêm da API.
 export default function Stats() {
-  const { usuario, resumo, registros, gamificacao, erro, carregando } = useProgresso();
+  const { ativo, vicios, resumo, registros, gamificacao, erro, carregando } = useProgresso();
   const [periodo, setPeriodo] = useState<Periodo>("30");
-  const dados = registros ? resumirPeriodo(registros, Number(periodo), usuario.dataInicio) : null;
+  const dados = registros && ativo ? resumirPeriodo(registros, Number(periodo), ativo.dataInicio) : null;
   const conquistas = gamificacao?.conquistas.filter((c) => c.desbloqueada).length ?? 0;
   const variacao = dados?.variacao ?? null;
+  const catalogo = useCarregar(gatilhos.listar);
+  const nomes = new Map((catalogo.dados ?? []).map((g) => [g.codigo, g.nome]));
+  const contagemGatilhos = registros ? contarGatilhos(registros) : [];
+  const maiorGatilho = contagemGatilhos[0]?.vezes ?? 1;
+  // Humor registrado em cada tipo de dia: ajuda a ver como a pessoa se sente.
+  const comHumor = (registros ?? []).filter((r) => r.humor);
 
   return (
     <Tela>
       <CabecalhoTela titulo="Estatísticas" icone="chart-bar" voltar />
+      {ativo && (vicios?.length ?? 0) > 1 && <Text style={styles.nomeVicio}>{ativo.nome} (troque na tela inicial)</Text>}
       <Chips opcoes={PERIODOS} valor={periodo} onChange={setPeriodo} />
 
       {carregando && <ActivityIndicator color={Colors.primaryLight} />}
@@ -63,13 +76,52 @@ export default function Stats() {
           </Cartao>
 
           <View style={styles.grade}>
-            <Metrica emoji="🔥" valor={gamificacao.pontos} rotulo="pontos" />
+            <Metrica emoji="⚡" valor={gamificacao.pontos} rotulo={`XP · nível ${gamificacao.nivel.numero}`} />
             <Metrica emoji="⭐" valor={conquistas} rotulo="conquistas" />
           </View>
           <View style={styles.grade}>
             <Metrica icone="calendar-check" cor={Colors.accent} valor={dados.diasLivres} rotulo="dias livres" />
             <Metrica icone="check-circle" cor={Colors.success} valor={`${Math.round(resumo.percentualMeta)}%`} rotulo="de meta" />
           </View>
+          {resumo.economia != null && (
+            <Metrica emoji="💰" valor={formatarMoeda(resumo.economia)} rotulo="economizados nos dias sem recaída" />
+          )}
+
+          <Cartao>
+            <Text style={styles.secao}>Seus gatilhos</Text>
+            {contagemGatilhos.length === 0 ? (
+              <Text style={styles.comparado}>Nenhum gatilho registrado. Quando houver recaída, marque o que levou a ela.</Text>
+            ) : (
+              <>
+                <Text style={[styles.comparado, { marginTop: -6, marginBottom: 10 }]}>
+                  Mais comum: {nomes.get(contagemGatilhos[0].codigo) ?? contagemGatilhos[0].codigo}. Fique atento nesses momentos.
+                </Text>
+                {contagemGatilhos.map((g) => (
+                  <View key={g.codigo} style={styles.linhaGatilho}>
+                    <Text style={styles.nomeGatilho}>{nomes.get(g.codigo) ?? g.codigo}</Text>
+                    <View style={{ flex: 1 }}>
+                      <BarraProgresso percentual={(g.vezes / maiorGatilho) * 100} rosa />
+                    </View>
+                    <Text style={styles.vezes}>{g.vezes}x</Text>
+                  </View>
+                ))}
+              </>
+            )}
+          </Cartao>
+
+          {comHumor.length > 0 && (
+            <Cartao>
+              <Text style={styles.secao}>Seu humor</Text>
+              <View style={styles.linhaHumor}>
+                {HUMORES.map((h) => (
+                  <View key={h.valor} style={styles.humor}>
+                    <Text style={styles.emoji}>{h.emoji}</Text>
+                    <Text style={styles.valor}>{comHumor.filter((r) => r.humor === h.valor).length}</Text>
+                  </View>
+                ))}
+              </View>
+            </Cartao>
+          )}
 
           <Cartao style={styles.banner}>
             <Text style={styles.trofeu}>🏆</Text>
@@ -117,5 +169,11 @@ const styles = StyleSheet.create({
     borderColor: "rgba(199, 125, 255, 0.45)",
   },
   trofeu: { fontSize: 30 },
+  nomeVicio: { color: Colors.textSecondary, fontFamily: Fontes.normal, fontSize: 12, textAlign: "center", marginTop: -8, marginBottom: 10 },
+  linhaGatilho: { flexDirection: "row", alignItems: "center", gap: 10, marginBottom: 8 },
+  nomeGatilho: { color: Colors.text, fontFamily: Fontes.normal, fontSize: 13, width: 110 },
+  vezes: { color: Colors.textSecondary, fontFamily: Fontes.media, fontSize: 12, minWidth: 26, textAlign: "right" },
+  linhaHumor: { flexDirection: "row", justifyContent: "space-between" },
+  humor: { alignItems: "center", flex: 1 },
   bannerTexto: { flex: 1, color: Colors.text, fontFamily: Fontes.media, fontSize: 13 },
 });

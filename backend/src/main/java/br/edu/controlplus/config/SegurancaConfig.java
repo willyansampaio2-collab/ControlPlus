@@ -40,7 +40,7 @@ public class SegurancaConfig {
             .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authorizeHttpRequests(rotas -> rotas
                 .requestMatchers(HttpMethod.POST, "/usuarios", "/auth/login").permitAll()
-                .requestMatchers(HttpMethod.GET, "/vicios").permitAll()
+                .requestMatchers(HttpMethod.GET, "/vicios", "/gatilhos").permitAll()
                 .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                 .requestMatchers("/error").permitAll()
                 .anyRequest().authenticated())

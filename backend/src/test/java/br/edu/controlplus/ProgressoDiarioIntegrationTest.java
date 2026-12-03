@@ -31,6 +31,7 @@ class ProgressoDiarioIntegrationTest {
     @Autowired ObjectMapper json;
     @Autowired UsuarioRepository usuarios;
     @Autowired ProgressoDiarioRepository progressos;
+    @Autowired AcompanhamentoRepository acompanhamentos;
     Usuario usuario;
     LocalDate hoje;
 
@@ -228,6 +229,7 @@ class ProgressoDiarioIntegrationTest {
         criar(hoje);
         ProgressoDiario repetido = new ProgressoDiario();
         repetido.setUsuario(usuario);
+        repetido.setAcompanhamento(acompanhamentos.findByUsuarioIdOrderByIdAsc(usuario.getId()).get(0));
         repetido.setData(hoje);
         repetido.setMetaCumprida(true);
         assertThatThrownBy(() -> progressos.saveAndFlush(repetido))

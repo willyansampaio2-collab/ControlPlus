@@ -1,23 +1,47 @@
 import { useMemo } from "react";
 import { useSessao } from "../context/AuthContext";
-import { progressos } from "../services/controlplus";
+import { useVicioAtivo } from "../context/VicioAtivoContext";
+import { acompanhamentos, progressos } from "../services/controlplus";
 import { calcularGamificacao } from "../utils/gamificacao";
 import { hojeIso } from "../utils/datas";
 import { useCarregar } from "./useCarregar";
 
-// Dados de progresso usados por quase todas as telas: resumo da API, lista de
-// registros e os pontos/conquistas calculados a partir deles.
+// Dados de progresso usados por quase todas as telas. Com vários vícios:
+// - vicios: todos os acompanhados, cada um com o próprio resumo;
+// - ativo: o vício escolhido no topo da tela inicial (ou o principal);
+// - resumo e registros: os do vício ativo;
+// - todosRegistros e gamificacao (XP, nível, histórico): de todos os vícios juntos.
 export function useProgresso() {
   const { token, usuario } = useSessao();
+  const { ativoId } = useVicioAtivo();
   const { dados, erro, carregando } = useCarregar(() =>
-    Promise.all([progressos.resumo(token, usuario.id), progressos.listar(token, usuario.id)]),
+    Promise.all([acompanhamentos.listar(token, usuario.id), progressos.listar(token, usuario.id)]),
   );
-  const [resumo, registros] = dados ?? [null, null];
+  const [vicios, todosRegistros] = dados ?? [null, null];
+  const ativo = vicios ? (vicios.find((v) => v.id === ativoId) ?? vicios.find((v) => v.principal) ?? vicios[0] ?? null) : null;
+  const registros = useMemo(
+    () => (todosRegistros && ativo ? todosRegistros.filter((r) => r.acompanhamentoId === ativo.id) : null),
+    [todosRegistros, ativo],
+  );
   const gamificacao = useMemo(
-    () => (registros ? calcularGamificacao(registros, usuario.metaDias) : null),
-    [registros, usuario.metaDias],
+    () =>
+      todosRegistros
+        ? calcularGamificacao(todosRegistros, usuario.metaDias, new Map((vicios ?? []).map((v) => [v.id, v.nome])))
+        : null,
+    [todosRegistros, vicios, usuario.metaDias],
   );
   const registroDeHoje = registros?.find((r) => r.data === hojeIso()) ?? null;
 
-  return { usuario, resumo, registros, gamificacao, registroDeHoje, erro, carregando: carregando && !dados };
+  return {
+    usuario,
+    vicios,
+    ativo,
+    resumo: ativo?.resumo ?? null,
+    registros,
+    todosRegistros,
+    gamificacao,
+    registroDeHoje,
+    erro,
+    carregando: carregando && !dados,
+  };
 }

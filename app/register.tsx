@@ -13,6 +13,7 @@ import { vicios } from "../src/services/controlplus";
 import { Colors } from "../src/styles/colors";
 import { Fontes } from "../src/styles/fontes";
 import { Global } from "../src/styles/global";
+import { lerMoeda } from "../src/utils/moeda";
 import { validarCadastro } from "../src/utils/validacao";
 
 export default function RegisterScreen() {
@@ -25,13 +26,15 @@ export default function RegisterScreen() {
   const [metaDias, setMetaDias] = useState("30");
   const [vicio, setVicio] = useState<string | null>(null);
   const [vicioDescricao, setVicioDescricao] = useState("");
+  const [gasto, setGasto] = useState("");
   const [mensagem, setMensagem] = useState("");
   const [enviando, setEnviando] = useState(false);
 
   async function enviar() {
     const erro = validarCadastro({ nome, email, senha, confirmarSenha, metaDias, vicio, vicioDescricao });
-    if (erro || !vicio) {
-      setMensagem(erro ?? "");
+    const gastoDiario = lerMoeda(gasto);
+    if (erro || !vicio || Number.isNaN(gastoDiario)) {
+      setMensagem(erro ?? (Number.isNaN(gastoDiario) ? "Gasto diário inválido. Use, por exemplo, 12,50." : ""));
       return;
     }
 
@@ -45,6 +48,7 @@ export default function RegisterScreen() {
         metaDias: Number(metaDias),
         vicio,
         vicioDescricao: vicio === "OUTRO" ? vicioDescricao.trim() : undefined,
+        gastoDiario,
       });
       router.replace("/home");
     } catch (e) {
@@ -97,6 +101,14 @@ export default function RegisterScreen() {
         onChangeText={setMetaDias}
         keyboardType="number-pad"
         accessibilityLabel="Meta em dias sem o vício"
+      />
+      <Campo
+        icone="cash"
+        placeholder="Quanto gastava por dia? (opcional, R$)"
+        value={gasto}
+        onChangeText={setGasto}
+        keyboardType="decimal-pad"
+        accessibilityLabel="Quanto gastava por dia com o vício, em reais"
       />
 
       <PrimaryButton titulo="Cadastrar" seta onPress={enviar} carregando={enviando} />

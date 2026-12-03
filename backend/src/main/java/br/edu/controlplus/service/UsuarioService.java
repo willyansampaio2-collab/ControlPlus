@@ -1,11 +1,13 @@
 package br.edu.controlplus.service;
 
 import br.edu.controlplus.dto.*;
+import br.edu.controlplus.model.Acompanhamento;
 import br.edu.controlplus.model.Usuario;
 import br.edu.controlplus.model.Vicio;
 import br.edu.controlplus.repository.UsuarioRepository;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.http.HttpStatus;
 import java.time.LocalDate;
@@ -17,11 +19,13 @@ import java.util.Locale;
 public class UsuarioService {
     private final UsuarioRepository repository;
     private final PasswordEncoder senhas;
+    private final AcompanhamentoService acompanhamentos;
 
     // Injeção de dependencia por construtor.
-    public UsuarioService(UsuarioRepository repository, PasswordEncoder senhas) {
+    public UsuarioService(UsuarioRepository repository, PasswordEncoder senhas, AcompanhamentoService acompanhamentos) {
         this.repository = repository;
         this.senhas = senhas;
+        this.acompanhamentos = acompanhamentos;
     }
 
     // Com autenticação, a listagem devolve só o próprio usuário: listar todos
@@ -34,6 +38,7 @@ public class UsuarioService {
         return converter(encontrar(id));
     }
 
+    @Transactional
     public UsuarioResponse criar(CadastroUsuarioRequest dados) {
         if (repository.existsByEmailIgnoreCase(dados.email())) {
             throw emailDuplicado();
@@ -45,9 +50,13 @@ public class UsuarioService {
         definirVicio(usuario, dados.vicio(), dados.vicioDescricao());
         usuario.setDataInicio(LocalDate.now());
         usuario.setSenhaHash(senhas.encode(dados.senha()));
-        return converter(repository.save(usuario));
+        Usuario salvo = repository.save(usuario);
+        // O vício do cadastro vira o primeiro acompanhamento (o principal).
+        acompanhamentos.definirPrincipal(salvo, dados.vicio(), dados.vicioDescricao(), dados.gastoDiario());
+        return converter(salvo);
     }
 
+    @Transactional
     public UsuarioResponse atualizar(Long id, UsuarioRequest dados) {
         Usuario usuario = encontrar(id);
         // Nao permite que a atualizacao use o e-mail de outro usuario.
@@ -59,6 +68,8 @@ public class UsuarioService {
         usuario.setEmail(normalizar(dados.email()));
         usuario.setMetaDias(dados.metaDias());
         definirVicio(usuario, dados.vicio(), dados.vicioDescricao());
+        // O vício do perfil é o principal; ele recebe também o gasto diário.
+        acompanhamentos.definirPrincipal(usuario, dados.vicio(), dados.vicioDescricao(), dados.gastoDiario());
         return converter(repository.save(usuario));
     }
 
@@ -104,11 +115,13 @@ public class UsuarioService {
 
     // Público para o login reaproveitar; a resposta nunca inclui a senha.
     public UsuarioResponse converter(Usuario usuario) {
+        Acompanhamento principal = usuario.getId() == null ? null : acompanhamentos.buscarPrincipal(usuario.getId());
         Vicio vicio = usuario.getVicio();
         String nomeVicio = vicio == null ? null
             : vicio == Vicio.OUTRO ? usuario.getVicioDescricao() : vicio.getNome();
         return new UsuarioResponse(usuario.getId(), usuario.getNome(),
             usuario.getEmail(), usuario.getMetaDias(), usuario.getDataInicio(),
-            vicio == null ? null : vicio.name(), nomeVicio);
+            vicio == null ? null : vicio.name(), nomeVicio,
+            principal == null ? null : principal.getGastoDiario());
     }
 }

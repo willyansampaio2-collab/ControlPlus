@@ -11,8 +11,12 @@ const PERGUNTAS = [
     resposta: "Na tela Início, toque em \"Registrar progresso\" e escolha \"Consegui\" ou \"Recaída\". Cada dia só pode ser registrado uma vez.",
   },
   {
-    pergunta: "Como os pontos são calculados?",
-    resposta: "Dia sem recaída: +10. Recaída registrada: +2 (ser sincero também conta). Conquista desbloqueada: +50. Meta concluída: +100.",
+    pergunta: "Como funcionam XP e níveis?",
+    resposta: "Dia sem recaída: +10 XP. Recaída registrada: +2 XP (ser sincero também conta). Cada conquista vale de 50 a 1000 XP, e concluir a meta vale 300. Juntando XP você sobe de nível: Iniciante, Determinado, Persistente, Focado, Guerreiro, Inabalável, Mestre do controle e Lenda.",
+  },
+  {
+    pergunta: "Para que serve o botão SOS?",
+    resposta: "Quando a vontade apertar, ele abre uma respiração guiada de 2 minutos e sugere distrações rápidas. A vontade costuma diminuir em poucos minutos.",
   },
   {
     pergunta: "O que conta como \"dias seguidos\"?",

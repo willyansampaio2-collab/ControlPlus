@@ -33,6 +33,14 @@ A API ainda é um projeto acadêmico: não publique dados pessoais reais sem HTT
 ## Progresso diário
 
 CRUD em `/usuarios/{usuarioId}/progressos`, com data, meta cumprida e observações.
-Resumo em `GET /usuarios/{usuarioId}/progressos/resumo`: dias cumpridos, sequência atual, melhor sequência e percentual da meta.
+Resumo em `GET /usuarios/{usuarioId}/progressos/resumo`: dias cumpridos, sequência atual, melhor sequência, percentual da meta e economia.
+O registro aceita também `humor` (OTIMO, BEM, NEUTRO, MAL, PESSIMO) e, em dia de recaída, `gatilho` (catálogo público em `GET /gatilhos`).
+
+## Vários vícios e conquistas (migração V4)
+
+- `/usuarios/{usuarioId}/acompanhamentos` (GET, POST, PUT, DELETE): os vícios acompanhados, cada um com início, gasto diário e resumo próprios. O mais antigo é o principal, o mesmo vício do perfil.
+- `acompanhamentoId` no registro diário escolhe o vício; sem ele, vale o principal. `?acompanhamento={id}` filtra a lista e o resumo.
+- `GET /usuarios/{usuarioId}/conquistas`: catálogo de conquistas com o progresso do usuário. Ao registrar um dia, as que passam a valer são salvas no banco e voltam em `novasConquistas`.
+- A V4 cria um acompanhamento para cada usuário existente com o vício que ele já tinha e move os registros para ele.
 Consulte [o roteiro de demonstração](DEMONSTRACAO.md) para exemplos PowerShell, regras, endpoints e testes.
 Execute `mvn test` para compilar e testar com banco descartável H2; a execução normal usa PostgreSQL.

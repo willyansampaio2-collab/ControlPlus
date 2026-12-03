@@ -28,7 +28,9 @@ public class Usuario {
     @Column(name = "senha_hash", length = 100)
     private String senhaHash;
 
-    // Vício acompanhado (V3). EnumType.STRING grava o nome, não a posição,
+    // Vício principal (V3). Desde a V4 os vícios ficam em Acompanhamento; este campo
+    // espelha o principal para manter o formato antigo da API.
+    // EnumType.STRING grava o nome, não a posição,
     // então reordenar o enum não corrompe os dados.
     @Enumerated(EnumType.STRING)
     @Column(length = 30)
