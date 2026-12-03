@@ -1,34 +1,57 @@
 import { Ionicons } from "@expo/vector-icons";
+import { router } from "expo-router";
 import {
+    ActivityIndicator,
     Image,
-    SafeAreaView,
+    ScrollView,
     StyleSheet,
     Text,
     TouchableOpacity,
     View,
 } from "react-native";
-import ProgressCard from "../src/components/ProgressCard";
-import { Colors } from "../src/styles/colors";
+import { SafeAreaView } from "react-native-safe-area-context";
+import ProgressCard from "../../src/components/ProgressCard";
+import { useSessao } from "../../src/context/AuthContext";
+import { useCarregar } from "../../src/hooks/useCarregar";
+import { progressos } from "../../src/services/controlplus";
+import { Colors } from "../../src/styles/colors";
+import { Global } from "../../src/styles/global";
 
 export default function Home() {
+  const { token, usuario } = useSessao();
+  const { dados: resumo, erro, carregando } = useCarregar(() => progressos.resumo(token, usuario.id));
+
   return (
     <SafeAreaView style={styles.container}>
+      <ScrollView contentContainerStyle={{ paddingBottom: 24 }}>
       <Image
-        source={require("../assets/images/logo.png")}
+        source={require("../../assets/images/logo.png")}
         style={styles.logo}
       />
 
-      <Text style={styles.subtitle}>Continue firme hoje,</Text>
+      <Text style={styles.subtitle}>Continue firme hoje, {usuario.nome.split(" ")[0]},</Text>
 
       <Text style={styles.highlight}>você no controle.</Text>
 
-      <ProgressCard />
+      {carregando && !resumo ? (
+        <ActivityIndicator color={Colors.primaryLight} style={{ marginTop: 60 }} />
+      ) : (
+        // O anel mostra o avanço da meta; o número é a sequência atual de dias.
+        <ProgressCard
+          valor={resumo?.sequenciaAtual ?? 0}
+          progresso={(resumo?.percentualMeta ?? 0) / 100}
+          rotulo="DIAS SEGUIDOS"
+          rodape={`${resumo?.diasCumpridos ?? 0} de ${resumo?.metaDias ?? usuario.metaDias} dias da meta`}
+        />
+      )}
+
+      {erro && <Text style={Global.erro}>{erro}</Text>}
 
       <Text style={styles.quote}>Pequenas escolhas diárias</Text>
 
       <Text style={styles.quote}>transformam destinos.</Text>
 
-      <TouchableOpacity style={styles.button}>
+      <TouchableOpacity style={styles.button} onPress={() => router.push("/registrar")}>
         <View style={styles.plusCircle}>
           <Ionicons name="add" size={26} color="#FFF" />
         </View>
@@ -45,6 +68,7 @@ export default function Home() {
 
         <Text style={styles.focusText}>mente mais forte.</Text>
       </View>
+      </ScrollView>
     </SafeAreaView>
   );
 }
@@ -79,41 +103,9 @@ const styles = StyleSheet.create({
     marginBottom: 0,
   },
 
-  progressCard: {
-    backgroundColor: "#12061F",
 
-    borderRadius: 35,
 
-    paddingVertical: 50,
 
-    alignItems: "center",
-
-    marginTop: 20,
-
-    shadowColor: "#8B5CF6",
-    shadowOpacity: 0.5,
-    shadowRadius: 25,
-
-    elevation: 12,
-  },
-
-  progressLabel: {
-    color: Colors.textSecondary,
-    letterSpacing: 2,
-  },
-
-  days: {
-    color: "#FFF",
-    fontSize: 95,
-    fontWeight: "300",
-    marginVertical: 15,
-  },
-
-  progressFooter: {
-    color: Colors.primary,
-    fontSize: 18,
-    fontWeight: "600",
-  },
 
   quote: {
     color: Colors.textSecondary,

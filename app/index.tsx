@@ -1,66 +1,37 @@
-import { router } from "expo-router";
-import { Text, TouchableOpacity, View } from "react-native";
+import { Redirect, router } from "expo-router";
+import { Image, StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { useAuth } from "../src/context/AuthContext";
+import { Global } from "../src/styles/global";
 
-export default function Home() {
+// Tela de boas-vindas. Com sessão ativa, vai direto para a Home.
+export default function Inicio() {
+  const { sessao } = useAuth();
+  if (sessao) return <Redirect href="/home" />;
+
   return (
-    <View
-      style={{
-        flex: 1,
-        justifyContent: "center",
-        alignItems: "center",
-        padding: 24,
-      }}
-    >
-      <Text
-        style={{
-          fontSize: 32,
-          fontWeight: "bold",
-          marginBottom: 40,
-        }}
-      >
-        Control+
-      </Text>
+    <View style={[Global.tela, Global.centro]}>
+      <Image source={require("../assets/images/logo.png")} style={styles.logo} />
 
-      <TouchableOpacity
-        onPress={() => router.push("/login")}
-        style={{
-          backgroundColor: "#2563eb",
-          padding: 14,
-          borderRadius: 8,
-          width: "100%",
-          marginBottom: 12,
-        }}
-      >
-        <Text
-          style={{
-            color: "white",
-            textAlign: "center",
-            fontWeight: "bold",
-          }}
-        >
-          Entrar
-        </Text>
+      <Text style={Global.titulo}>Control+</Text>
+
+      <Text style={Global.subtitulo}>Você no controle dos seus hábitos.</Text>
+
+      <TouchableOpacity style={Global.botao} onPress={() => router.push("/login")}>
+        <Text style={Global.textoBotao}>Entrar</Text>
       </TouchableOpacity>
 
-      <TouchableOpacity
-        onPress={() => router.push("/register")}
-        style={{
-          backgroundColor: "#16a34a",
-          padding: 14,
-          borderRadius: 8,
-          width: "100%",
-        }}
-      >
-        <Text
-          style={{
-            color: "white",
-            textAlign: "center",
-            fontWeight: "bold",
-          }}
-        >
-          Criar Conta
-        </Text>
+      <TouchableOpacity style={Global.botaoSecundario} onPress={() => router.push("/register")}>
+        <Text style={Global.textoBotao}>Criar Conta</Text>
       </TouchableOpacity>
     </View>
   );
 }
+
+const styles = StyleSheet.create({
+  logo: {
+    width: 90,
+    height: 90,
+    alignSelf: "center",
+    marginBottom: 16,
+  },
+});

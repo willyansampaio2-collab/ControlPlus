@@ -14,4 +14,10 @@ export const Colors = {
   textSecondary: "#C7C7D1",
 
   glow: "#A855F7",
+
+  border: "#2A1650",
+
+  success: "#4ADE80",
+
+  error: "#F87171",
 };
