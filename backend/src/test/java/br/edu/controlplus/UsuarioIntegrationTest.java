@@ -1,65 +1,134 @@
 package br.edu.controlplus;
 
 import br.edu.controlplus.repository.*;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.*;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.web.context.WebApplicationContext;
 import static org.assertj.core.api.Assertions.*;
+import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 import static org.springframework.http.MediaType.APPLICATION_JSON;
 
-// Cadastro de usuários e CORS, pelo HTTP, com o banco descartável H2.
+// Cadastro, login, proteção das rotas e CORS, pelo HTTP, com o banco descartável H2.
 @SpringBootTest
-@AutoConfigureMockMvc
 @ActiveProfiles("test")
 class UsuarioIntegrationTest {
-    @Autowired MockMvc mvc;
+    @Autowired WebApplicationContext contexto;
+    @Autowired ObjectMapper json;
     @Autowired UsuarioRepository usuarios;
     @Autowired ProgressoDiarioRepository progressos;
+    MockMvc mvc;
 
     @BeforeEach
     void limpar() {
         progressos.deleteAll();
         usuarios.deleteAll();
+        mvc = MockMvcBuilders.webAppContextSetup(contexto).apply(springSecurity()).build();
     }
 
-    String corpo(String email) {
-        return "{\"nome\":\"Aluno\",\"email\":\"" + email + "\",\"metaDias\":30}";
+    String cadastro(String email) {
+        return "{\"nome\":\"Aluno\",\"email\":\"" + email + "\",\"senha\":\"segredo1\",\"metaDias\":30}";
     }
 
-    @Test void criaUsuarioComEmailEmMinusculas() throws Exception {
-        mvc.perform(post("/usuarios").contentType(APPLICATION_JSON).content(corpo("Aluno@Example.com")))
+    long cadastrar(String email) throws Exception {
+        String resposta = mvc.perform(post("/usuarios").contentType(APPLICATION_JSON).content(cadastro(email)))
+            .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
+        return json.readTree(resposta).get("id").asLong();
+    }
+
+    String entrar(String email, String senha) throws Exception {
+        String resposta = mvc.perform(post("/auth/login").contentType(APPLICATION_JSON)
+                .content("{\"email\":\"" + email + "\",\"senha\":\"" + senha + "\"}"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.tipo").value("Bearer"))
+            .andExpect(jsonPath("$.usuario.email").value(email.toLowerCase()))
+            .andReturn().getResponse().getContentAsString();
+        return "Bearer " + json.readTree(resposta).get("token").asText();
+    }
+
+    @Test void cadastroGuardaEmailEmMinusculasESenhaComoHash() throws Exception {
+        mvc.perform(post("/usuarios").contentType(APPLICATION_JSON).content(cadastro("Aluno@Example.com")))
             .andExpect(status().isCreated())
             .andExpect(jsonPath("$.email").value("aluno@example.com"))
-            .andExpect(jsonPath("$.dataInicio").exists());
+            .andExpect(jsonPath("$.dataInicio").exists())
+            .andExpect(jsonPath("$.senha").doesNotExist())
+            .andExpect(jsonPath("$.senhaHash").doesNotExist());
+        String hash = usuarios.findByEmailIgnoreCase("aluno@example.com").orElseThrow().getSenhaHash();
+        assertThat(hash).isNotEqualTo("segredo1").startsWith("$2");
     }
 
     @Test void emailDuplicadoRetorna409MesmoComMaiusculas() throws Exception {
-        mvc.perform(post("/usuarios").contentType(APPLICATION_JSON).content(corpo("aluno@example.com")))
-            .andExpect(status().isCreated());
-        mvc.perform(post("/usuarios").contentType(APPLICATION_JSON).content(corpo("ALUNO@example.com")))
+        cadastrar("aluno@example.com");
+        mvc.perform(post("/usuarios").contentType(APPLICATION_JSON).content(cadastro("ALUNO@example.com")))
             .andExpect(status().isConflict());
         assertThat(usuarios.count()).isEqualTo(1);
     }
 
     @Test void rejeitaDadosInvalidos() throws Exception {
         mvc.perform(post("/usuarios").contentType(APPLICATION_JSON)
-                .content("{\"nome\":\"\",\"email\":\"x\",\"metaDias\":0}"))
+                .content("{\"nome\":\"\",\"email\":\"x\",\"senha\":\"123\",\"metaDias\":0}"))
             .andExpect(status().isBadRequest())
             .andExpect(jsonPath("$.campos.nome").exists())
             .andExpect(jsonPath("$.campos.email").exists())
+            .andExpect(jsonPath("$.campos.senha").exists())
             .andExpect(jsonPath("$.campos.metaDias").exists());
     }
 
-    @Test void corsValeTambemParaRotasDeProgresso() throws Exception {
+    @Test void loginComSenhaErradaOuEmailInexistenteRetorna401() throws Exception {
+        cadastrar("aluno@example.com");
+        for (String corpo : new String[]{
+                "{\"email\":\"aluno@example.com\",\"senha\":\"errada\"}",
+                "{\"email\":\"ninguem@example.com\",\"senha\":\"segredo1\"}"}) {
+            mvc.perform(post("/auth/login").contentType(APPLICATION_JSON).content(corpo))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.detail").value("E-mail ou senha inválidos"))
+                .andExpect(jsonPath("$.token").doesNotExist());
+        }
+    }
+
+    @Test void rotasExigemToken() throws Exception {
+        long id = cadastrar("aluno@example.com");
+        mvc.perform(get("/usuarios")).andExpect(status().isUnauthorized());
+        mvc.perform(get("/usuarios/" + id)).andExpect(status().isUnauthorized());
+        mvc.perform(get("/usuarios/" + id + "/progressos")).andExpect(status().isUnauthorized());
+        mvc.perform(get("/usuarios/" + id).header("Authorization", "Bearer token-invalido"))
+            .andExpect(status().isUnauthorized());
+    }
+
+    @Test void usuarioSoAcessaOsPropriosDados() throws Exception {
+        long id = cadastrar("aluno@example.com");
+        long outro = cadastrar("outro@example.com");
+        String token = entrar("Aluno@Example.com", "segredo1");
+        mvc.perform(get("/usuarios/" + id).header("Authorization", token)).andExpect(status().isOk());
+        // A listagem não expõe outras pessoas.
+        mvc.perform(get("/usuarios").header("Authorization", token))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.length()").value(1))
+            .andExpect(jsonPath("$[0].id").value(id));
+        mvc.perform(get("/usuarios/" + outro).header("Authorization", token)).andExpect(status().isForbidden());
+        mvc.perform(put("/usuarios/" + outro).header("Authorization", token).contentType(APPLICATION_JSON)
+                .content("{\"nome\":\"X\",\"email\":\"x@example.com\",\"metaDias\":5}"))
+            .andExpect(status().isForbidden());
+        mvc.perform(delete("/usuarios/" + outro).header("Authorization", token)).andExpect(status().isForbidden());
+        assertThat(usuarios.existsById(outro)).isTrue();
+    }
+
+    @Test void corsLiberaSoAOrigemConfigurada() throws Exception {
         mvc.perform(options("/usuarios/1/progressos")
                 .header("Origin", "http://localhost:8081")
                 .header("Access-Control-Request-Method", "POST"))
             .andExpect(status().isOk())
-            .andExpect(header().exists("Access-Control-Allow-Origin"));
+            .andExpect(header().string("Access-Control-Allow-Origin", "http://localhost:8081"));
+        mvc.perform(options("/usuarios/1/progressos")
+                .header("Origin", "https://site-qualquer.example")
+                .header("Access-Control-Request-Method", "POST"))
+            .andExpect(status().isForbidden())
+            .andExpect(header().doesNotExist("Access-Control-Allow-Origin"));
     }
 }

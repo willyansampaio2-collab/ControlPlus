@@ -5,11 +5,14 @@ import br.edu.controlplus.repository.*;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.*;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import br.edu.controlplus.seguranca.TokenService;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.web.context.WebApplicationContext;
+import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
 import java.time.LocalDate;
 import java.util.Map;
 import static org.assertj.core.api.Assertions.*;
@@ -18,11 +21,13 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.http.MediaType.APPLICATION_JSON;
 
 // Exercita HTTP, validação, Service e persistência juntos em banco descartável.
+// Cada requisição leva o token do usuário guardado no campo "usuario" (o dono da vez).
 @SpringBootTest
-@AutoConfigureMockMvc
 @ActiveProfiles("test")
 class ProgressoDiarioIntegrationTest {
-    @Autowired MockMvc mvc;
+    @Autowired WebApplicationContext contexto;
+    @Autowired TokenService tokens;
+    MockMvc mvc;
     @Autowired ObjectMapper json;
     @Autowired UsuarioRepository usuarios;
     @Autowired ProgressoDiarioRepository progressos;
@@ -35,6 +40,12 @@ class ProgressoDiarioIntegrationTest {
         usuarios.deleteAll();
         hoje = LocalDate.now();
         usuario = novoUsuario("aluno@example.com");
+        mvc = MockMvcBuilders.webAppContextSetup(contexto).apply(springSecurity())
+            .defaultRequest(get("/").with(requisicao -> {
+                requisicao.addHeader("Authorization", "Bearer " + tokens.gerar(usuario.getId()).valor());
+                return requisicao;
+            }))
+            .build();
     }
 
     Usuario novoUsuario(String email) {
@@ -111,14 +122,14 @@ class ProgressoDiarioIntegrationTest {
 
     @Test void resumoRespeitaUsuarioERecalculaAposExclusao() throws Exception {
         long id = criar(hoje);
-        Usuario outro = novoUsuario("resumo@example.com");
-        mvc.perform(get("/usuarios/" + outro.getId() + "/progressos/resumo"))
+        Usuario dono = usuario;
+        usuario = novoUsuario("resumo@example.com");
+        mvc.perform(get(url() + "/resumo"))
             .andExpect(status().isOk()).andExpect(jsonPath("$.diasCumpridos").value(0));
+        usuario = dono;
         mvc.perform(delete(url() + "/" + id)).andExpect(status().isNoContent());
         mvc.perform(get(url() + "/resumo")).andExpect(status().isOk())
             .andExpect(jsonPath("$.diasCumpridos").value(0));
-        mvc.perform(get("/usuarios/9223372036854775807/progressos/resumo"))
-            .andExpect(status().isNotFound());
     }
 
     @Test void fluxoCompleto() throws Exception {
@@ -181,17 +192,30 @@ class ProgressoDiarioIntegrationTest {
         mvc.perform(get(url() + "/abc")).andExpect(status().isBadRequest());
     }
 
+    // Token ainda válido de um usuário que foi excluído.
     @Test void usuarioInexistenteRetorna404() throws Exception {
-        String rota = "/usuarios/9223372036854775807/progressos";
+        String rota = url();
+        usuarios.delete(usuario);
         mvc.perform(get(rota)).andExpect(status().isNotFound());
         mvc.perform(post(rota).contentType(APPLICATION_JSON).content(corpo(hoje, true)))
             .andExpect(status().isNotFound());
     }
 
+    @Test void rotaDeOutroUsuarioRetorna403() throws Exception {
+        Usuario outro = novoUsuario("intruso@example.com");
+        String rota = "/usuarios/" + outro.getId() + "/progressos";
+        mvc.perform(get(rota)).andExpect(status().isForbidden());
+        mvc.perform(get(rota + "/resumo")).andExpect(status().isForbidden());
+        mvc.perform(post(rota).contentType(APPLICATION_JSON).content(corpo(hoje, true)))
+            .andExpect(status().isForbidden());
+        assertThat(progressos.count()).isZero();
+    }
+
     @Test void isolaRegistrosDeOutroUsuario() throws Exception {
         long id = criar(hoje);
-        Usuario outro = novoUsuario("outro@example.com");
-        String rota = "/usuarios/" + outro.getId() + "/progressos";
+        // O outro usuário usa o próprio token e tenta alcançar o registro pelo ID.
+        usuario = novoUsuario("outro@example.com");
+        String rota = url();
         mvc.perform(get(rota)).andExpect(status().isOk()).andExpect(content().json("[]"));
         mvc.perform(get(rota + "/" + id)).andExpect(status().isNotFound());
         mvc.perform(put(rota + "/" + id).contentType(APPLICATION_JSON).content(corpo(hoje, false)))
