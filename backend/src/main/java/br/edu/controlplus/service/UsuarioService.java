@@ -3,6 +3,7 @@ package br.edu.controlplus.service;
 import br.edu.controlplus.dto.*;
 import br.edu.controlplus.model.Usuario;
 import br.edu.controlplus.repository.UsuarioRepository;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.http.HttpStatus;
@@ -14,21 +15,25 @@ import java.util.Locale;
 @Service
 public class UsuarioService {
     private final UsuarioRepository repository;
+    private final PasswordEncoder senhas;
 
     // Injeção de dependencia por construtor.
-    public UsuarioService(UsuarioRepository repository) {
+    public UsuarioService(UsuarioRepository repository, PasswordEncoder senhas) {
         this.repository = repository;
+        this.senhas = senhas;
     }
 
-    public List<UsuarioResponse> listar() {
-        return repository.findAll().stream().map(this::converter).toList();
+    // Com autenticação, a listagem devolve só o próprio usuário: listar todos
+    // exporia nome e e-mail de outras pessoas.
+    public List<UsuarioResponse> listar(Long usuarioAutenticadoId) {
+        return List.of(buscar(usuarioAutenticadoId));
     }
 
     public UsuarioResponse buscar(Long id) {
         return converter(encontrar(id));
     }
 
-    public UsuarioResponse criar(UsuarioRequest dados) {
+    public UsuarioResponse criar(CadastroUsuarioRequest dados) {
         if (repository.existsByEmailIgnoreCase(dados.email())) {
             throw emailDuplicado();
         }
@@ -37,6 +42,7 @@ public class UsuarioService {
         usuario.setEmail(normalizar(dados.email()));
         usuario.setMetaDias(dados.metaDias());
         usuario.setDataInicio(LocalDate.now());
+        usuario.setSenhaHash(senhas.encode(dados.senha()));
         return converter(repository.save(usuario));
     }
 
@@ -74,7 +80,8 @@ public class UsuarioService {
         return email.trim().toLowerCase(Locale.ROOT);
     }
 
-    private UsuarioResponse converter(Usuario usuario) {
+    // Público para o login reaproveitar; a resposta nunca inclui a senha.
+    public UsuarioResponse converter(Usuario usuario) {
         return new UsuarioResponse(usuario.getId(), usuario.getNome(),
             usuario.getEmail(), usuario.getMetaDias(), usuario.getDataInicio());
     }
