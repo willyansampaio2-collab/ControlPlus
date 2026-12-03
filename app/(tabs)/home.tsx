@@ -4,16 +4,22 @@ import AnelProgresso from "../../src/components/AnelProgresso";
 import Avatar from "../../src/components/Avatar";
 import { BotaoIcone } from "../../src/components/CabecalhoTela";
 import Cartao from "../../src/components/Cartao";
+import CartaoNivel from "../../src/components/CartaoNivel";
+import ContadorAoVivo from "../../src/components/ContadorAoVivo";
 import GraficoLinha from "../../src/components/GraficoLinha";
 import Icone from "../../src/components/Icone";
 import Logo from "../../src/components/Logo";
 import PrimaryButton from "../../src/components/PrimaryButton";
+import SeletorVicios from "../../src/components/SeletorVicios";
 import Tela from "../../src/components/Tela";
 import { useProgresso } from "../../src/hooks/useProgresso";
 import { Colors } from "../../src/styles/colors";
 import { Fontes } from "../../src/styles/fontes";
 import { Global } from "../../src/styles/global";
 import { serieSemana } from "../../src/utils/estatisticas";
+import { fraseDoDia } from "../../src/utils/frases";
+import { inicioSemRecaida } from "../../src/utils/gamificacao";
+import { formatarMoeda } from "../../src/utils/moeda";
 
 // Mensagem do banner de acordo com o momento do usuário.
 function incentivo(sequencia: number, registrouHoje: boolean, recaiuHoje: boolean) {
@@ -24,7 +30,7 @@ function incentivo(sequencia: number, registrouHoje: boolean, recaiuHoje: boolea
 }
 
 export default function Home() {
-  const { usuario, resumo, registros, registroDeHoje, erro, carregando } = useProgresso();
+  const { usuario, vicios, ativo, resumo, registros, gamificacao, registroDeHoje, erro, carregando } = useProgresso();
   const primeiroNome = usuario.nome.trim().split(" ")[0];
   const serie = serieSemana(registros ?? []);
   const banner = incentivo(resumo?.sequenciaAtual ?? 0, registroDeHoje !== null, registroDeHoje?.metaCumprida === false);
@@ -40,11 +46,29 @@ export default function Home() {
 
       <Cartao style={styles.saudacao}>
         <Avatar tamanho={46} />
-        <View>
+        <View style={{ flex: 1 }}>
           <Text style={styles.ola}>Olá, {primeiroNome}!</Text>
-          <Text style={Global.subtitulo}>Que bom ver você por aqui!</Text>
+          <Text style={styles.frase}>“{fraseDoDia()}”</Text>
         </View>
       </Cartao>
+
+      {vicios && <SeletorVicios vicios={vicios} ativoId={ativo?.id ?? null} />}
+
+      {registros && ativo && (
+        <Cartao style={styles.contador}>
+          <Text style={styles.secao}>Sem {ativo.nome.toLowerCase()} há</Text>
+          <ContadorAoVivo desde={inicioSemRecaida(registros, ativo.dataInicio)} />
+          {resumo?.economia != null ? (
+            <Text style={styles.economia}>
+              💰 {formatarMoeda(resumo.economia)} <Text style={styles.legenda}>economizados nos dias sem recaída</Text>
+            </Text>
+          ) : (
+            <TouchableOpacity onPress={() => router.push("/vicios")}>
+              <Text style={styles.link}>Informe quanto gastava por dia para ver a economia</Text>
+            </TouchableOpacity>
+          )}
+        </Cartao>
+      )}
 
       {carregando ? (
         <ActivityIndicator color={Colors.primaryLight} style={{ marginVertical: 60 }} />
@@ -74,6 +98,11 @@ export default function Home() {
         </Cartao>
       )}
       {erro && <Text style={Global.erro}>{erro}</Text>}
+      {gamificacao && (
+        <TouchableOpacity activeOpacity={0.85} onPress={() => router.push("/metas")}>
+          <CartaoNivel nivel={gamificacao.nivel} xp={gamificacao.pontos} />
+        </TouchableOpacity>
+      )}
 
       <TouchableOpacity activeOpacity={0.8} onPress={() => router.push(registroDeHoje ? "/stats" : "/registrar")}>
         <Cartao style={styles.banner}>
@@ -92,6 +121,8 @@ export default function Home() {
         icone={registroDeHoje ? "check-circle-outline" : "plus-circle-outline"}
         onPress={() => router.push("/registrar")}
       />
+      {/* Botão de emergência: respiração guiada e distrações para a vontade passar. */}
+      <PrimaryButton titulo="SOS: estou com vontade" icone="lifebuoy" variante="perigo" onPress={() => router.push("/sos")} />
 
       <Cartao style={styles.grafico}>
         <View style={styles.tituloGrafico}>
@@ -111,6 +142,9 @@ const styles = StyleSheet.create({
   topo: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", minHeight: 52, marginBottom: 12 },
   saudacao: { flexDirection: "row", alignItems: "center", gap: 14 },
   ola: { color: Colors.text, fontFamily: Fontes.semi, fontSize: 18 },
+  frase: { color: Colors.textSecondary, fontFamily: Fontes.normal, fontSize: 12, fontStyle: "italic", marginTop: 2 },
+  contador: { paddingVertical: 16 },
+  economia: { color: Colors.success, fontFamily: Fontes.semi, fontSize: 16, marginTop: 12 },
   progresso: { flexDirection: "row", alignItems: "center", paddingVertical: 20 },
   percentual: { color: Colors.text, fontFamily: Fontes.semi, fontSize: 30, lineHeight: 36 },
   legendaAnel: { color: Colors.textSecondary, fontFamily: Fontes.normal, fontSize: 11 },

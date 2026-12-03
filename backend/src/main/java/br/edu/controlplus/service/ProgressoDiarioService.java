@@ -9,24 +9,30 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 import java.util.List;
 import java.time.LocalDate;
-import java.math.BigDecimal;
-import java.math.RoundingMode;
-import java.util.TreeSet;
 
 @Service
 @Transactional(readOnly = true)
 public class ProgressoDiarioService {
     private final ProgressoDiarioRepository repository;
     private final UsuarioRepository usuarios;
+    private final ConquistaService conquistas;
+    private final AcompanhamentoService acompanhamentos;
 
-    public ProgressoDiarioService(ProgressoDiarioRepository repository, UsuarioRepository usuarios) {
+    public ProgressoDiarioService(ProgressoDiarioRepository repository, UsuarioRepository usuarios,
+                                  ConquistaService conquistas, AcompanhamentoService acompanhamentos) {
         this.repository = repository;
         this.usuarios = usuarios;
+        this.conquistas = conquistas;
+        this.acompanhamentos = acompanhamentos;
     }
 
-    public List<ProgressoDiarioResponse> listar(Long usuarioId) {
+    // Sem acompanhamentoId, lista os registros de todos os vícios do usuário.
+    public List<ProgressoDiarioResponse> listar(Long usuarioId, Long acompanhamentoId) {
         usuario(usuarioId);
-        return repository.findByUsuarioIdOrderByDataDesc(usuarioId).stream().map(this::converter).toList();
+        List<ProgressoDiario> lista = acompanhamentoId == null
+            ? repository.findByUsuarioIdOrderByDataDesc(usuarioId)
+            : repository.findByAcompanhamentoIdOrderByDataDesc(acompanhamentos.encontrar(usuarioId, acompanhamentoId).getId());
+        return lista.stream().map(this::converter).toList();
     }
 
     public ProgressoDiarioResponse buscar(Long usuarioId, Long id) {
@@ -34,65 +40,45 @@ public class ProgressoDiarioService {
         return converter(encontrar(usuarioId, id));
     }
 
-    public ResumoProgressoResponse resumir(Long usuarioId) {
+    // Resumo de um vício; sem acompanhamentoId, o do vício principal.
+    @Transactional
+    public ResumoProgressoResponse resumir(Long usuarioId, Long acompanhamentoId) {
         Usuario usuario = usuario(usuarioId);
-        List<ProgressoDiario> registros = repository.findByUsuarioIdOrderByDataDesc(usuarioId);
-        TreeSet<LocalDate> cumpridos = new TreeSet<>();
-        registros.stream().filter(p -> Boolean.TRUE.equals(p.getMetaCumprida()))
-            .forEach(p -> cumpridos.add(p.getData()));
-
-        int melhor = 0;
-        int consecutivos = 0;
-        LocalDate anterior = null;
-        // Ordenar as datas permite detectar lacunas, mesmo sem registro explícito de falha.
-        for (LocalDate data : cumpridos) {
-            consecutivos = anterior != null && data.equals(anterior.plusDays(1)) ? consecutivos + 1 : 1;
-            melhor = Math.max(melhor, consecutivos);
-            anterior = data;
-        }
-
-        LocalDate hoje = LocalDate.now();
-        boolean registrouHoje = registros.stream().anyMatch(p -> p.getData().equals(hoje));
-        // Sem registro hoje, a sequência de ontem permanece válida até o fim do dia.
-        LocalDate cursor = registrouHoje ? hoje : hoje.minusDays(1);
-        int atual = 0;
-        while (cumpridos.contains(cursor)) {
-            atual++;
-            cursor = cursor.minusDays(1);
-        }
-
-        // A meta representa o total de dias cumpridos, não exige uma sequência contínua.
-        BigDecimal percentual = BigDecimal.valueOf(cumpridos.size()).multiply(BigDecimal.valueOf(100))
-            .divide(BigDecimal.valueOf(usuario.getMetaDias()), 2, RoundingMode.HALF_UP)
-            .min(new BigDecimal("100.00"));
-        return new ResumoProgressoResponse(usuarioId, registros.size(), cumpridos.size(), atual,
-            melhor, usuario.getMetaDias(), percentual, cumpridos.size() >= usuario.getMetaDias());
+        return acompanhamentos.resumir(acompanhamentos.escolher(usuario, acompanhamentoId));
     }
 
     @Transactional
     public ProgressoDiarioResponse criar(Long usuarioId, ProgressoDiarioRequest dados) {
         Usuario usuario = usuario(usuarioId);
-        validarData(usuario, dados);
-        if (repository.existsByUsuarioIdAndData(usuarioId, dados.data())) {
+        Acompanhamento acompanhamento = acompanhamentos.escolher(usuario, dados.acompanhamentoId());
+        validarData(acompanhamento, dados);
+        if (repository.existsByAcompanhamentoIdAndData(acompanhamento.getId(), dados.data())) {
             throw duplicado();
         }
         ProgressoDiario progresso = new ProgressoDiario();
         progresso.setUsuario(usuario);
+        progresso.setAcompanhamento(acompanhamento);
         preencher(progresso, dados);
         // Flush executa o SQL agora, incluindo a restrição de unicidade do PostgreSQL.
-        return converter(repository.saveAndFlush(progresso));
+        ProgressoDiario salvo = repository.saveAndFlush(progresso);
+        return converter(salvo, conquistas.avaliar(usuario));
     }
 
     @Transactional
     public ProgressoDiarioResponse atualizar(Long usuarioId, Long id, ProgressoDiarioRequest dados) {
         Usuario usuario = usuario(usuarioId);
         ProgressoDiario progresso = encontrar(usuarioId, id);
-        validarData(usuario, dados);
-        if (repository.existsByUsuarioIdAndDataAndIdNot(usuarioId, dados.data(), id)) {
+        // Sem acompanhamentoId, o registro continua no vício em que já estava.
+        Acompanhamento acompanhamento = dados.acompanhamentoId() == null ? progresso.getAcompanhamento()
+            : acompanhamentos.encontrar(usuarioId, dados.acompanhamentoId());
+        validarData(acompanhamento, dados);
+        if (repository.existsByAcompanhamentoIdAndDataAndIdNot(acompanhamento.getId(), dados.data(), id)) {
             throw duplicado();
         }
+        progresso.setAcompanhamento(acompanhamento);
         preencher(progresso, dados);
-        return converter(repository.saveAndFlush(progresso));
+        ProgressoDiario salvo = repository.saveAndFlush(progresso);
+        return converter(salvo, conquistas.avaliar(usuario));
     }
 
     @Transactional
@@ -113,24 +99,33 @@ public class ProgressoDiarioService {
             new ResponseStatusException(HttpStatus.NOT_FOUND, "Progresso não encontrado para este usuário"));
     }
 
-    private void validarData(Usuario usuario, ProgressoDiarioRequest dados) {
-        if (dados.data().isBefore(usuario.getDataInicio())) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "A data não pode ser anterior ao início do usuário");
+    private void validarData(Acompanhamento acompanhamento, ProgressoDiarioRequest dados) {
+        if (dados.data().isBefore(acompanhamento.getDataInicio())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "A data não pode ser anterior ao início do acompanhamento");
         }
     }
 
     private ResponseStatusException duplicado() {
-        return new ResponseStatusException(HttpStatus.CONFLICT, "Já existe progresso para este usuário nesta data");
+        return new ResponseStatusException(HttpStatus.CONFLICT, "Já existe progresso deste vício nesta data");
     }
 
     private void preencher(ProgressoDiario progresso, ProgressoDiarioRequest dados) {
         progresso.setData(dados.data());
         progresso.setMetaCumprida(dados.metaCumprida());
         progresso.setObservacoes(dados.observacoes());
+        progresso.setHumor(dados.humor());
+        // Gatilho só faz sentido em dia de recaída; em dia cumprido ele é descartado.
+        progresso.setGatilho(Boolean.FALSE.equals(dados.metaCumprida()) ? dados.gatilho() : null);
     }
 
     private ProgressoDiarioResponse converter(ProgressoDiario progresso) {
+        return converter(progresso, List.of());
+    }
+
+    private ProgressoDiarioResponse converter(ProgressoDiario progresso, List<ConquistaResponse> novas) {
         return new ProgressoDiarioResponse(progresso.getId(), progresso.getUsuario().getId(),
-            progresso.getData(), progresso.getMetaCumprida(), progresso.getObservacoes());
+            progresso.getAcompanhamento().getId(), progresso.getData(), progresso.getMetaCumprida(), progresso.getObservacoes(),
+            progresso.getHumor() == null ? null : progresso.getHumor().name(),
+            progresso.getGatilho() == null ? null : progresso.getGatilho().name(), novas);
     }
 }

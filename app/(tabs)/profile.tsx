@@ -3,6 +3,7 @@ import { StyleSheet, Text, View } from "react-native";
 import Avatar from "../../src/components/Avatar";
 import CabecalhoTela, { BotaoIcone } from "../../src/components/CabecalhoTela";
 import Cartao from "../../src/components/Cartao";
+import CartaoNivel from "../../src/components/CartaoNivel";
 import ItemMenu from "../../src/components/ItemMenu";
 import Tela from "../../src/components/Tela";
 import { useProgresso } from "../../src/hooks/useProgresso";
@@ -10,7 +11,7 @@ import { Colors } from "../../src/styles/colors";
 import { Fontes } from "../../src/styles/fontes";
 
 export default function Profile() {
-  const { usuario, resumo, gamificacao } = useProgresso();
+  const { usuario, vicios, gamificacao } = useProgresso();
   // O app não tem nome de usuário: o "@" usa a parte do e-mail antes da arroba.
   const apelido = `@${usuario.email.split("@")[0]}`;
 
@@ -25,15 +26,17 @@ export default function Profile() {
         <Avatar tamanho={88} selo />
         <Text style={styles.nome}>{usuario.nome}</Text>
         <Text style={styles.apelido}>{apelido}</Text>
-        {usuario.vicioNome && <Text style={styles.vicio}>Livre de: {usuario.vicioNome}</Text>}
+        {vicios && vicios.length > 0 && <Text style={styles.vicio}>Livre de: {vicios.map((v) => v.nome).join(", ")}</Text>}
       </View>
 
       <View style={styles.numeros}>
-        <Numero valor={resumo?.sequenciaAtual ?? 0} rotulo="Dias seguidos" />
-        <Numero valor={gamificacao?.pontos ?? 0} rotulo="Pontos" />
+        <Numero valor={gamificacao?.sequenciaAtual ?? 0} rotulo="Dias seguidos" />
+        <Numero valor={gamificacao?.pontos ?? 0} rotulo="XP" />
         <Numero valor={gamificacao?.conquistas.filter((c) => c.desbloqueada).length ?? 0} rotulo="Conquistas" />
       </View>
+      {gamificacao && <CartaoNivel nivel={gamificacao.nivel} xp={gamificacao.pontos} />}
 
+      <ItemMenu icone="format-list-checks" titulo="Meus vícios" onPress={() => router.push("/vicios")} />
       <ItemMenu icone="bullseye-arrow" titulo="Minhas Metas" onPress={() => router.push("/metas")} />
       <ItemMenu icone="calendar-month-outline" titulo="Meu Histórico" onPress={() => router.push("/history")} />
       <ItemMenu icone="cog-outline" titulo="Configurações" onPress={() => router.push("/configuracoes")} />

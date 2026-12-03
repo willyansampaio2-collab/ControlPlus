@@ -6,7 +6,7 @@ import Campo from "./Campo";
 import Icone, { NomeIcone } from "./Icone";
 
 // Ícone de cada código do catálogo da API (GET /vicios).
-const ICONES: Record<string, NomeIcone> = {
+export const ICONES: Record<string, NomeIcone> = {
   CIGARRO: "smoking",
   ALCOOL: "glass-wine",
   APOSTAS: "dice-5-outline",
@@ -22,15 +22,18 @@ type Props = {
   descricao: string;
   onChange: (codigo: string) => void;
   onDescricao: (texto: string) => void;
+  titulo?: string;
+  ocultar?: string[]; // códigos que não podem ser escolhidos (ex.: vícios já acompanhados)
 };
 
 // Seletor de vício em "pílulas". Com "Outro", aparece o campo de descrição.
-export default function VicioSelector({ opcoes, valor, descricao, onChange, onDescricao }: Props) {
+export default function VicioSelector(props: Props) {
+  const { opcoes, valor, descricao, onChange, onDescricao, titulo, ocultar = [] } = props;
   return (
     <View>
-      <Text style={styles.rotulo}>Qual vício você quer controlar?</Text>
+      <Text style={styles.rotulo}>{titulo ?? "Qual vício você quer controlar?"}</Text>
       <View style={styles.grade}>
-        {opcoes.map((opcao) => {
+        {opcoes.filter((o) => !ocultar.includes(o.codigo)).map((opcao) => {
           const ativo = opcao.codigo === valor;
           return (
             <TouchableOpacity

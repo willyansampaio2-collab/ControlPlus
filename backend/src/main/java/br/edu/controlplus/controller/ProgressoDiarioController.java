@@ -21,15 +21,19 @@ public class ProgressoDiarioController {
     public ProgressoDiarioController(ProgressoDiarioService service) { this.service = service; }
 
     @GetMapping
-    public List<ProgressoDiarioResponse> listar(@AuthenticationPrincipal Jwt token, @PathVariable Long usuarioId) {
+    // ?acompanhamento={id} filtra por vício; sem ele vêm todos.
+    public List<ProgressoDiarioResponse> listar(@AuthenticationPrincipal Jwt token, @PathVariable Long usuarioId,
+            @RequestParam(name = "acompanhamento", required = false) Long acompanhamentoId) {
         AcessoUsuario.exigirDono(token, usuarioId);
-        return service.listar(usuarioId);
+        return service.listar(usuarioId, acompanhamentoId);
     }
 
+    // ?acompanhamento={id} escolhe o vício; sem ele, o principal.
     @GetMapping("/resumo")
-    public ResumoProgressoResponse resumir(@AuthenticationPrincipal Jwt token, @PathVariable Long usuarioId) {
+    public ResumoProgressoResponse resumir(@AuthenticationPrincipal Jwt token, @PathVariable Long usuarioId,
+            @RequestParam(name = "acompanhamento", required = false) Long acompanhamentoId) {
         AcessoUsuario.exigirDono(token, usuarioId);
-        return service.resumir(usuarioId);
+        return service.resumir(usuarioId, acompanhamentoId);
     }
 
     @GetMapping("/{id}")

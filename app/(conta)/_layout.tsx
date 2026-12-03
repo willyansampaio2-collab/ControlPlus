@@ -20,6 +20,8 @@ export default function ContaLayout() {
     <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: Colors.background } }}>
       <Stack.Screen name="registrar" options={{ presentation: "modal" }} />
       <Stack.Screen name="editar-perfil" options={{ presentation: "modal" }} />
+      <Stack.Screen name="sos" options={{ presentation: "modal" }} />
+      <Stack.Screen name="vicios" options={{ presentation: "modal" }} />
     </Stack>
   );
 }

@@ -3,6 +3,7 @@ import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { Platform, View } from "react-native";
 import { AuthProvider } from "../src/context/AuthContext";
+import { VicioAtivoProvider } from "../src/context/VicioAtivoContext";
 import { Colors } from "../src/styles/colors";
 import { ArquivosDeFonte } from "../src/styles/fontes";
 
@@ -16,14 +17,16 @@ export default function Layout() {
 
   return (
     <AuthProvider>
-      <StatusBar style="light" />
-      <Stack
-        screenOptions={{
-          headerShown: false,
-          animation: "fade",
-          contentStyle: { backgroundColor: Colors.background },
-        }}
-      />
+      <VicioAtivoProvider>
+        <StatusBar style="light" />
+        <Stack
+          screenOptions={{
+            headerShown: false,
+            animation: "fade",
+            contentStyle: { backgroundColor: Colors.background },
+          }}
+        />
+      </VicioAtivoProvider>
     </AuthProvider>
   );
 }

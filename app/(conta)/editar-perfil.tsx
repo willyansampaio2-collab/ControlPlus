@@ -10,6 +10,7 @@ import { useAuth, useSessao } from "../../src/context/AuthContext";
 import { useCarregar } from "../../src/hooks/useCarregar";
 import { usuarios, vicios } from "../../src/services/controlplus";
 import { Global } from "../../src/styles/global";
+import { formatarMoeda, lerMoeda } from "../../src/utils/moeda";
 import { validarPerfil } from "../../src/utils/validacao";
 
 // Edição de nome, e-mail, meta e vício (PUT /usuarios/{id}).
@@ -22,13 +23,15 @@ export default function EditarPerfil() {
   const [metaDias, setMetaDias] = useState(String(usuario.metaDias));
   const [vicio, setVicio] = useState<string | null>(usuario.vicio);
   const [vicioDescricao, setVicioDescricao] = useState(usuario.vicio === "OUTRO" ? (usuario.vicioNome ?? "") : "");
+  const [gasto, setGasto] = useState(usuario.gastoDiario != null ? formatarMoeda(usuario.gastoDiario).replace("R$ ", "") : "");
   const [mensagem, setMensagem] = useState("");
   const [enviando, setEnviando] = useState(false);
 
   async function salvar() {
     const erro = validarPerfil({ nome, email, metaDias, vicio, vicioDescricao });
-    if (erro || !vicio) {
-      setMensagem(erro ?? "");
+    const gastoDiario = lerMoeda(gasto);
+    if (erro || !vicio || Number.isNaN(gastoDiario)) {
+      setMensagem(erro ?? (Number.isNaN(gastoDiario) ? "Gasto diário inválido. Use, por exemplo, 12,50." : ""));
       return;
     }
     setEnviando(true);
@@ -40,6 +43,7 @@ export default function EditarPerfil() {
         metaDias: Number(metaDias),
         vicio,
         vicioDescricao: vicio === "OUTRO" ? vicioDescricao.trim() : undefined,
+        gastoDiario,
       });
       atualizarUsuario(atualizado);
       router.back();
@@ -60,6 +64,8 @@ export default function EditarPerfil() {
       <Campo icone="email-outline" value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" placeholder="E-mail" />
       <Text style={Global.rotulo}>Meta (dias sem o vício)</Text>
       <Campo icone="bullseye-arrow" value={metaDias} onChangeText={setMetaDias} keyboardType="number-pad" placeholder="Ex.: 30" />
+      <Text style={Global.rotulo}>Quanto gastava por dia com o vício (R$)</Text>
+      <Campo icone="cash" value={gasto} onChangeText={setGasto} keyboardType="decimal-pad" placeholder="Ex.: 12,50 (opcional)" />
 
       {catalogo.dados && (
         <VicioSelector

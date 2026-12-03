@@ -18,12 +18,15 @@ export default function ItemLinhaTempo({ evento, quando }: { evento: Evento; qua
     <View style={styles.item}>
       <Icone nome={visual.icone} tamanho={30} cor={visual.cor} />
       <View style={styles.textos}>
-        <Text style={styles.titulo}>{evento.titulo}</Text>
+        <Text style={styles.titulo}>
+          {evento.titulo}
+          {evento.emoji ? `  ${evento.emoji}` : ""}
+        </Text>
         <Text style={styles.detalhe} numberOfLines={1}>
           {evento.detalhe ? `${quando} · ${evento.detalhe}` : quando}
         </Text>
       </View>
-      <Text style={styles.pontos}>+{evento.pontos} pts</Text>
+      <Text style={styles.pontos}>+{evento.pontos} XP</Text>
     </View>
   );
 }
