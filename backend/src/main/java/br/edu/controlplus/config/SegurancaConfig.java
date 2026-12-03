@@ -25,7 +25,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.List;
 
 // Regras de segurança da API em um só lugar:
-// - cadastro e login são públicos; todo o resto exige um token JWT válido;
+// - cadastro, login e o catálogo de vícios são públicos; todo o resto exige um token JWT válido;
 // - a API não guarda sessão (stateless): cada requisição traz o token no header Authorization;
 // - CORS só libera as origens configuradas em controlplus.cors.origens.
 @Configuration
@@ -40,6 +40,7 @@ public class SegurancaConfig {
             .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authorizeHttpRequests(rotas -> rotas
                 .requestMatchers(HttpMethod.POST, "/usuarios", "/auth/login").permitAll()
+                .requestMatchers(HttpMethod.GET, "/vicios").permitAll()
                 .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                 .requestMatchers("/error").permitAll()
                 .anyRequest().authenticated())

@@ -2,6 +2,7 @@ package br.edu.controlplus.service;
 
 import br.edu.controlplus.dto.*;
 import br.edu.controlplus.model.Usuario;
+import br.edu.controlplus.model.Vicio;
 import br.edu.controlplus.repository.UsuarioRepository;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -41,6 +42,7 @@ public class UsuarioService {
         usuario.setNome(dados.nome());
         usuario.setEmail(normalizar(dados.email()));
         usuario.setMetaDias(dados.metaDias());
+        definirVicio(usuario, dados.vicio(), dados.vicioDescricao());
         usuario.setDataInicio(LocalDate.now());
         usuario.setSenhaHash(senhas.encode(dados.senha()));
         return converter(repository.save(usuario));
@@ -56,6 +58,7 @@ public class UsuarioService {
         usuario.setNome(dados.nome());
         usuario.setEmail(normalizar(dados.email()));
         usuario.setMetaDias(dados.metaDias());
+        definirVicio(usuario, dados.vicio(), dados.vicioDescricao());
         return converter(repository.save(usuario));
     }
 
@@ -80,9 +83,23 @@ public class UsuarioService {
         return email.trim().toLowerCase(Locale.ROOT);
     }
 
+    // OUTRO exige descrição; nos demais a descrição é descartada.
+    private void definirVicio(Usuario usuario, Vicio vicio, String descricao) {
+        String texto = descricao == null ? "" : descricao.trim();
+        if (vicio == Vicio.OUTRO && texto.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Descreva o vício escolhido em \"Outro\"");
+        }
+        usuario.setVicio(vicio);
+        usuario.setVicioDescricao(vicio == Vicio.OUTRO ? texto : null);
+    }
+
     // Público para o login reaproveitar; a resposta nunca inclui a senha.
     public UsuarioResponse converter(Usuario usuario) {
+        Vicio vicio = usuario.getVicio();
+        String nomeVicio = vicio == null ? null
+            : vicio == Vicio.OUTRO ? usuario.getVicioDescricao() : vicio.getNome();
         return new UsuarioResponse(usuario.getId(), usuario.getNome(),
-            usuario.getEmail(), usuario.getMetaDias(), usuario.getDataInicio());
+            usuario.getEmail(), usuario.getMetaDias(), usuario.getDataInicio(),
+            vicio == null ? null : vicio.name(), nomeVicio);
     }
 }

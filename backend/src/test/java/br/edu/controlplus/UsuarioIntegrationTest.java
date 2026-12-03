@@ -33,7 +33,7 @@ class UsuarioIntegrationTest {
     }
 
     String cadastro(String email) {
-        return "{\"nome\":\"Aluno\",\"email\":\"" + email + "\",\"senha\":\"segredo1\",\"metaDias\":30}";
+        return "{\"nome\":\"Aluno\",\"email\":\"" + email + "\",\"senha\":\"segredo1\",\"metaDias\":30,\"vicio\":\"CIGARRO\"}";
     }
 
     long cadastrar(String email) throws Exception {
@@ -77,7 +77,49 @@ class UsuarioIntegrationTest {
             .andExpect(jsonPath("$.campos.nome").exists())
             .andExpect(jsonPath("$.campos.email").exists())
             .andExpect(jsonPath("$.campos.senha").exists())
-            .andExpect(jsonPath("$.campos.metaDias").exists());
+            .andExpect(jsonPath("$.campos.metaDias").exists())
+            .andExpect(jsonPath("$.campos.vicio").exists());
+    }
+
+    @Test void catalogoDeViciosEPublico() throws Exception {
+        mvc.perform(get("/vicios")).andExpect(status().isOk())
+            .andExpect(jsonPath("$[0].codigo").value("CIGARRO"))
+            .andExpect(jsonPath("$[0].nome").value("Cigarro e nicotina"))
+            .andExpect(jsonPath("$[?(@.codigo == 'OUTRO')]").exists());
+    }
+
+    @Test void cadastroGuardaOVicioEscolhido() throws Exception {
+        mvc.perform(post("/usuarios").contentType(APPLICATION_JSON).content(cadastro("aluno@example.com")))
+            .andExpect(status().isCreated())
+            .andExpect(jsonPath("$.vicio").value("CIGARRO"))
+            .andExpect(jsonPath("$.vicioNome").value("Cigarro e nicotina"));
+    }
+
+    @Test void vicioOutroExigeDescricao() throws Exception {
+        String semDescricao = "{\"nome\":\"A\",\"email\":\"a@example.com\",\"senha\":\"segredo1\",\"metaDias\":30,\"vicio\":\"OUTRO\"}";
+        mvc.perform(post("/usuarios").contentType(APPLICATION_JSON).content(semDescricao))
+            .andExpect(status().isBadRequest());
+        String comDescricao = semDescricao.replace("\"OUTRO\"", "\"OUTRO\",\"vicioDescricao\":\"  Café  \"");
+        mvc.perform(post("/usuarios").contentType(APPLICATION_JSON).content(comDescricao))
+            .andExpect(status().isCreated())
+            .andExpect(jsonPath("$.vicio").value("OUTRO"))
+            .andExpect(jsonPath("$.vicioNome").value("Café"));
+    }
+
+    @Test void vicioForaDoCatalogoRetorna400() throws Exception {
+        mvc.perform(post("/usuarios").contentType(APPLICATION_JSON)
+                .content(cadastro("aluno@example.com").replace("CIGARRO", "INEXISTENTE")))
+            .andExpect(status().isBadRequest());
+    }
+
+    @Test void usuarioTrocaOVicioNoPerfil() throws Exception {
+        long id = cadastrar("aluno@example.com");
+        String token = entrar("aluno@example.com", "segredo1");
+        mvc.perform(put("/usuarios/" + id).header("Authorization", token).contentType(APPLICATION_JSON)
+                .content("{\"nome\":\"Aluno\",\"email\":\"aluno@example.com\",\"metaDias\":60,\"vicio\":\"APOSTAS\"}"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.vicio").value("APOSTAS"))
+            .andExpect(jsonPath("$.metaDias").value(60));
     }
 
     @Test void loginComSenhaErradaOuEmailInexistenteRetorna401() throws Exception {
@@ -113,7 +155,7 @@ class UsuarioIntegrationTest {
             .andExpect(jsonPath("$[0].id").value(id));
         mvc.perform(get("/usuarios/" + outro).header("Authorization", token)).andExpect(status().isForbidden());
         mvc.perform(put("/usuarios/" + outro).header("Authorization", token).contentType(APPLICATION_JSON)
-                .content("{\"nome\":\"X\",\"email\":\"x@example.com\",\"metaDias\":5}"))
+                .content("{\"nome\":\"X\",\"email\":\"x@example.com\",\"metaDias\":5,\"vicio\":\"ALCOOL\"}"))
             .andExpect(status().isForbidden());
         mvc.perform(delete("/usuarios/" + outro).header("Authorization", token)).andExpect(status().isForbidden());
         assertThat(usuarios.existsById(outro)).isTrue();

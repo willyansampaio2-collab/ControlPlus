@@ -28,6 +28,15 @@ public class Usuario {
     @Column(name = "senha_hash", length = 100)
     private String senhaHash;
 
+    // Vício acompanhado (V3). EnumType.STRING grava o nome, não a posição,
+    // então reordenar o enum não corrompe os dados.
+    @Enumerated(EnumType.STRING)
+    @Column(length = 30)
+    private Vicio vicio;
+
+    @Column(name = "vicio_descricao", length = 60)
+    private String vicioDescricao;
+
     public Usuario() { }
 
     public Long getId() { return id; }
@@ -42,4 +51,8 @@ public class Usuario {
     public void setDataInicio(LocalDate dataInicio) { this.dataInicio = dataInicio; }
     public String getSenhaHash() { return senhaHash; }
     public void setSenhaHash(String senhaHash) { this.senhaHash = senhaHash; }
+    public Vicio getVicio() { return vicio; }
+    public void setVicio(Vicio vicio) { this.vicio = vicio; }
+    public String getVicioDescricao() { return vicioDescricao; }
+    public void setVicioDescricao(String vicioDescricao) { this.vicioDescricao = vicioDescricao; }
 }

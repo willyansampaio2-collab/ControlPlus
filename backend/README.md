@@ -26,7 +26,7 @@ O esquema do banco é criado pelo Flyway (`src/main/resources/db/migration`). Ba
 
 ## Autenticação
 
-Cadastre-se em `POST /usuarios` (com `senha`), entre em `POST /auth/login` e envie `Authorization: Bearer <token>` nas demais rotas. Cada usuário só acessa os próprios dados. Detalhes em [DEMONSTRACAO.md](DEMONSTRACAO.md).
+Cadastre-se em `POST /usuarios` (com `senha` e o `vicio` escolhido no catálogo `GET /vicios`), entre em `POST /auth/login` e envie `Authorization: Bearer <token>` nas demais rotas. Cada usuário só acessa os próprios dados. Detalhes em [DEMONSTRACAO.md](DEMONSTRACAO.md).
 
 A API ainda é um projeto acadêmico: não publique dados pessoais reais sem HTTPS e revisão de segurança.
 
