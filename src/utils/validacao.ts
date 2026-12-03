@@ -55,3 +55,12 @@ export function validarCadastro(dados: {
   if (senha !== confirmarSenha) return "As senhas não coincidem.";
   return null;
 }
+
+export function validarNovaSenha(atual: string, nova: string, confirmar: string): string | null {
+  if (!atual || !nova || !confirmar) return "Preencha todos os campos.";
+  if (nova.length < 6) return "A senha deve ter pelo menos 6 caracteres.";
+  if (nova.length > 72) return "A senha deve ter no máximo 72 caracteres.";
+  if (nova !== confirmar) return "As senhas não coincidem.";
+  if (nova === atual) return "A nova senha deve ser diferente da atual.";
+  return null;
+}
