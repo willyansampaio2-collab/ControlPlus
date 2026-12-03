@@ -1,11 +1,13 @@
 import { requisitar } from "./api";
 import type {
   CadastroUsuario,
+  DadosPerfil,
   LoginResponse,
   NovoProgresso,
   Progresso,
   ResumoProgresso,
   Usuario,
+  VicioOpcao,
 } from "../types/api";
 
 // Uma função para cada rota da API usada pelo app.
@@ -24,4 +26,13 @@ export const progressos = {
     requisitar<ResumoProgresso>(`/usuarios/${usuarioId}/progressos/resumo`, { token }),
   criar: (token: string, usuarioId: number, dados: NovoProgresso) =>
     requisitar<Progresso>(`/usuarios/${usuarioId}/progressos`, { metodo: "POST", corpo: dados, token }),
+};
+
+export const usuarios = {
+  atualizar: (token: string, usuarioId: number, dados: DadosPerfil) =>
+    requisitar<Usuario>(`/usuarios/${usuarioId}`, { metodo: "PUT", corpo: dados, token }),
+};
+
+export const vicios = {
+  listar: () => requisitar<VicioOpcao[]>("/vicios"),
 };
