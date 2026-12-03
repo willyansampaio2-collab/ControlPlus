@@ -10,7 +10,25 @@ Back-end em **Java 17, Spring Boot 3, Maven, JPA e PostgreSQL**.
 4. No terminal, entre na pasta `backend` e execute `mvn spring-boot:run`.
 5. A API estará em `http://localhost:8080`.
 
-Este projeto foi feito para estudar Controller, Service, Repository, Entity, DTO, HTTP e persistência. Não possui autenticação nem segurança de produção; não publique dados pessoais reais.
+Este projeto foi feito para estudar Controller, Service, Repository, Entity, DTO, HTTP, persistência e segurança básica (login com JWT).
+
+## Perfis de configuração
+
+| Perfil | Quando usar | Como ativar |
+|---|---|---|
+| `dev` (padrão) | computador local | nada a fazer |
+| `prod` | servidor | `SPRING_PROFILES_ACTIVE=prod` |
+| `test` | `mvn test` (H2 em memória) | automático nos testes |
+
+No `dev`, banco, CORS (`localhost:8081`) e segredo do JWT têm valores padrão. No `prod` nada tem padrão: defina `DB_URL`, `DB_USER`, `DB_PASSWORD`, `CORS_ORIGENS` e `JWT_SEGREDO` (32 caracteres ou mais), ou a API não inicia.
+
+O esquema do banco é criado pelo Flyway (`src/main/resources/db/migration`). Bancos criados por versões antigas são reconhecidos automaticamente no perfil `dev`.
+
+## Autenticação
+
+Cadastre-se em `POST /usuarios` (com `senha`), entre em `POST /auth/login` e envie `Authorization: Bearer <token>` nas demais rotas. Cada usuário só acessa os próprios dados. Detalhes em [DEMONSTRACAO.md](DEMONSTRACAO.md).
+
+A API ainda é um projeto acadêmico: não publique dados pessoais reais sem HTTPS e revisão de segurança.
 
 ## Progresso diário
 
