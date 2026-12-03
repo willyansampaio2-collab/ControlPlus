@@ -122,6 +122,37 @@ class UsuarioIntegrationTest {
             .andExpect(jsonPath("$.metaDias").value(60));
     }
 
+    @Test void alterarSenhaExigeASenhaAtual() throws Exception {
+        long id = cadastrar("aluno@example.com");
+        String token = entrar("aluno@example.com", "segredo1");
+        mvc.perform(put("/usuarios/" + id + "/senha").header("Authorization", token).contentType(APPLICATION_JSON)
+                .content("{\"senhaAtual\":\"errada\",\"novaSenha\":\"novasenha\"}"))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.detail").value("Senha atual incorreta"));
+        mvc.perform(put("/usuarios/" + id + "/senha").header("Authorization", token).contentType(APPLICATION_JSON)
+                .content("{\"senhaAtual\":\"segredo1\",\"novaSenha\":\"123\"}"))
+            .andExpect(status().isBadRequest());
+        mvc.perform(put("/usuarios/" + id + "/senha").header("Authorization", token).contentType(APPLICATION_JSON)
+                .content("{\"senhaAtual\":\"segredo1\",\"novaSenha\":\"novasenha\"}"))
+            .andExpect(status().isNoContent());
+        entrar("aluno@example.com", "novasenha");
+        mvc.perform(post("/auth/login").contentType(APPLICATION_JSON)
+                .content("{\"email\":\"aluno@example.com\",\"senha\":\"segredo1\"}"))
+            .andExpect(status().isUnauthorized());
+    }
+
+    @Test void naoAlteraSenhaDeOutroUsuario() throws Exception {
+        cadastrar("aluno@example.com");
+        long outro = cadastrar("outro@example.com");
+        String token = entrar("aluno@example.com", "segredo1");
+        mvc.perform(put("/usuarios/" + outro + "/senha").header("Authorization", token).contentType(APPLICATION_JSON)
+                .content("{\"senhaAtual\":\"segredo1\",\"novaSenha\":\"novasenha\"}"))
+            .andExpect(status().isForbidden());
+        mvc.perform(put("/usuarios/" + outro + "/senha").contentType(APPLICATION_JSON)
+                .content("{\"senhaAtual\":\"segredo1\",\"novaSenha\":\"novasenha\"}"))
+            .andExpect(status().isUnauthorized());
+    }
+
     @Test void loginComSenhaErradaOuEmailInexistenteRetorna401() throws Exception {
         cadastrar("aluno@example.com");
         for (String corpo : new String[]{

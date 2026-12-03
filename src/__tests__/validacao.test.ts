@@ -1,4 +1,4 @@
-import { validarCadastro, validarLogin } from "../utils/validacao";
+import { validarCadastro, validarLogin, validarNovaSenha } from "../utils/validacao";
 
 const cadastroOk = {
   nome: "Ana",
@@ -53,5 +53,17 @@ describe("validarCadastro", () => {
     expect(validarCadastro({ ...cadastroOk, senha: longa, confirmarSenha: longa })).toBe(
       "A senha deve ter no máximo 72 caracteres.",
     );
+  });
+});
+
+describe("validarNovaSenha", () => {
+  it("aceita uma troca válida", () => {
+    expect(validarNovaSenha("segredo1", "novasenha", "novasenha")).toBeNull();
+  });
+
+  it("recusa confirmação diferente, senha curta e senha igual à atual", () => {
+    expect(validarNovaSenha("segredo1", "novasenha", "outra")).toBe("As senhas não coincidem.");
+    expect(validarNovaSenha("segredo1", "123", "123")).toBe("A senha deve ter pelo menos 6 caracteres.");
+    expect(validarNovaSenha("segredo1", "segredo1", "segredo1")).toBe("A nova senha deve ser diferente da atual.");
   });
 });

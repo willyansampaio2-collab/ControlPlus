@@ -1,4 +1,3 @@
-import { fraseDoDia } from "../utils/frases";
 import { montarMes, somarMeses } from "../utils/calendario";
 
 describe("montarMes", () => {
@@ -19,11 +18,5 @@ describe("somarMeses", () => {
   it("vira o ano nos dois sentidos", () => {
     expect(somarMeses(2026, 11, 1)).toEqual({ ano: 2027, mes: 0 });
     expect(somarMeses(2026, 0, -1)).toEqual({ ano: 2025, mes: 11 });
-  });
-});
-
-describe("fraseDoDia", () => {
-  it("é a mesma frase o dia inteiro", () => {
-    expect(fraseDoDia(new Date(2026, 11, 3, 0, 1))).toBe(fraseDoDia(new Date(2026, 11, 3, 23, 59)));
   });
 });

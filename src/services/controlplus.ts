@@ -31,6 +31,8 @@ export const progressos = {
 export const usuarios = {
   atualizar: (token: string, usuarioId: number, dados: DadosPerfil) =>
     requisitar<Usuario>(`/usuarios/${usuarioId}`, { metodo: "PUT", corpo: dados, token }),
+  alterarSenha: (token: string, usuarioId: number, senhaAtual: string, novaSenha: string) =>
+    requisitar<void>(`/usuarios/${usuarioId}/senha`, { metodo: "PUT", corpo: { senhaAtual, novaSenha }, token }),
 };
 
 export const vicios = {

@@ -1,76 +1,121 @@
-import { Ionicons } from "@expo/vector-icons";
-import { ComponentProps } from "react";
+import { useState } from "react";
 import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
+import AnelProgresso from "../../src/components/AnelProgresso";
+import CabecalhoTela from "../../src/components/CabecalhoTela";
 import Cartao from "../../src/components/Cartao";
-import Header from "../../src/components/Header";
+import Chips from "../../src/components/Chips";
+import Icone, { NomeIcone } from "../../src/components/Icone";
 import Tela from "../../src/components/Tela";
-import { useSessao } from "../../src/context/AuthContext";
-import { useCarregar } from "../../src/hooks/useCarregar";
-import { progressos } from "../../src/services/controlplus";
+import { useProgresso } from "../../src/hooks/useProgresso";
 import { Colors } from "../../src/styles/colors";
+import { Fontes } from "../../src/styles/fontes";
 import { Global } from "../../src/styles/global";
+import { resumirPeriodo } from "../../src/utils/estatisticas";
 
-// Números calculados pela API em GET /usuarios/{id}/progressos/resumo.
+type Periodo = "7" | "30" | "90";
+const PERIODOS: { valor: Periodo; rotulo: string }[] = [
+  { valor: "7", rotulo: "7 dias" },
+  { valor: "30", rotulo: "30 dias" },
+  { valor: "90", rotulo: "90 dias" },
+];
+
+// Estatísticas por período, calculadas dos registros; % de meta e sequências vêm da API.
 export default function Stats() {
-  const { token, usuario } = useSessao();
-  const { dados, erro, carregando } = useCarregar(() => progressos.resumo(token, usuario.id));
+  const { usuario, resumo, registros, gamificacao, erro, carregando } = useProgresso();
+  const [periodo, setPeriodo] = useState<Periodo>("30");
+  const dados = registros ? resumirPeriodo(registros, Number(periodo), usuario.dataInicio) : null;
+  const conquistas = gamificacao?.conquistas.filter((c) => c.desbloqueada).length ?? 0;
+  const variacao = dados?.variacao ?? null;
 
   return (
     <Tela>
-      <Header titulo="Estatísticas" subtitulo={usuario.vicioNome ? `Livre de: ${usuario.vicioNome}` : undefined} />
+      <CabecalhoTela titulo="Estatísticas" icone="chart-bar" voltar />
+      <Chips opcoes={PERIODOS} valor={periodo} onChange={setPeriodo} />
 
-      {carregando && !dados && <ActivityIndicator color={Colors.primaryLight} />}
+      {carregando && <ActivityIndicator color={Colors.primaryLight} />}
       {erro && <Text style={Global.erro}>{erro}</Text>}
 
-      {dados && (
+      {dados && resumo && gamificacao && (
         <>
-          <Cartao>
-            <Text style={Global.secao}>PROGRESSO DA META</Text>
-            <Text style={styles.percentual}>{Math.round(dados.percentualMeta)}%</Text>
-            <View style={styles.barra}>
-              <View style={[styles.preenchido, { width: `${Math.min(dados.percentualMeta, 100)}%` }]} />
+          <Cartao style={styles.progresso}>
+            <Text style={styles.secao}>Seu progresso</Text>
+            <View style={styles.linhaAnel}>
+              <AnelProgresso percentual={dados.percentual} tamanho={112} espessura={10}>
+                <Text style={styles.percentual}>{dados.percentual}%</Text>
+              </AnelProgresso>
+              <View style={{ flex: 1 }}>
+                {variacao === null ? (
+                  <Text style={styles.comparado}>dias sem recaída{"\n"}nos últimos {periodo} dias</Text>
+                ) : (
+                  <>
+                    <View style={styles.linhaVariacao}>
+                      <Icone nome={variacao >= 0 ? "trending-up" : "trending-down"} tamanho={22} cor={variacao >= 0 ? Colors.success : Colors.error} />
+                      <Text style={[styles.variacao, { color: variacao >= 0 ? Colors.success : Colors.error }]}>
+                        {variacao >= 0 ? "+" : ""}
+                        {variacao}%
+                      </Text>
+                    </View>
+                    <Text style={styles.comparado}>comparado aos{"\n"}{periodo} dias anteriores</Text>
+                  </>
+                )}
+              </View>
             </View>
-            <Text style={styles.detalhe}>
-              {dados.metaAtingida ? "Meta atingida! 🎉" : `${dados.diasCumpridos} de ${dados.metaDias} dias`}
-            </Text>
           </Cartao>
 
-          <View style={styles.linha}>
-            <Metrica icone="flame" rotulo="Sequência atual" valor={dados.sequenciaAtual} unidade="dias" destaque />
-            <Metrica icone="trophy" rotulo="Melhor sequência" valor={dados.melhorSequencia} unidade="dias" />
+          <View style={styles.grade}>
+            <Metrica emoji="🔥" valor={gamificacao.pontos} rotulo="pontos" />
+            <Metrica emoji="⭐" valor={conquistas} rotulo="conquistas" />
           </View>
-          <View style={styles.linha}>
-            <Metrica icone="calendar" rotulo="Dias registrados" valor={dados.totalRegistros} unidade="dias" />
-            <Metrica icone="alert-circle" rotulo="Recaídas" valor={dados.totalRegistros - dados.diasCumpridos} unidade="dias" />
+          <View style={styles.grade}>
+            <Metrica icone="calendar-check" cor={Colors.accent} valor={dados.diasLivres} rotulo="dias livres" />
+            <Metrica icone="check-circle" cor={Colors.success} valor={`${Math.round(resumo.percentualMeta)}%`} rotulo="de meta" />
           </View>
+
+          <Cartao style={styles.banner}>
+            <Text style={styles.trofeu}>🏆</Text>
+            <Text style={styles.bannerTexto}>
+              Sua melhor sequência: {resumo.melhorSequencia} {resumo.melhorSequencia === 1 ? "dia" : "dias"}.{" "}
+              {resumo.sequenciaAtual >= resumo.melhorSequencia && resumo.melhorSequencia > 0 ? "Você está no seu recorde!" : "Continue firme!"}
+            </Text>
+          </Cartao>
         </>
       )}
     </Tela>
   );
 }
 
-type Icone = ComponentProps<typeof Ionicons>["name"];
-
-function Metrica(props: { icone: Icone; rotulo: string; valor: number; unidade: string; destaque?: boolean }) {
+function Metrica(props: { emoji?: string; icone?: NomeIcone; cor?: string; valor: number | string; rotulo: string }) {
   return (
-    <Cartao style={[styles.metrica, props.destaque && styles.destaque]}>
-      <Ionicons name={props.icone} size={22} color={props.destaque ? Colors.text : Colors.primaryLight} />
-      <Text style={styles.valor}>{props.valor}</Text>
-      <Text style={styles.rotulo}>
-        {props.rotulo} · {props.unidade}
-      </Text>
+    <Cartao style={styles.metrica}>
+      {props.emoji ? <Text style={styles.emoji}>{props.emoji}</Text> : <Icone nome={props.icone!} tamanho={26} cor={props.cor!} />}
+      <View style={{ flex: 1 }}>
+        <Text style={styles.valor}>{props.valor}</Text>
+        <Text style={styles.rotulo}>{props.rotulo}</Text>
+      </View>
     </Cartao>
   );
 }
 
 const styles = StyleSheet.create({
-  percentual: { color: Colors.text, fontSize: 44, fontWeight: "700" },
-  barra: { height: 10, borderRadius: 5, backgroundColor: Colors.backgroundSecondary, marginVertical: 10, overflow: "hidden" },
-  preenchido: { height: "100%", backgroundColor: Colors.primaryLight, borderRadius: 5 },
-  detalhe: { color: Colors.textSecondary },
-  linha: { flexDirection: "row", gap: 12 },
-  metrica: { flex: 1, alignItems: "flex-start" },
-  destaque: { backgroundColor: Colors.primary, borderColor: Colors.primaryLight },
-  valor: { color: Colors.text, fontSize: 32, fontWeight: "700", marginTop: 8 },
-  rotulo: { color: Colors.textSecondary, fontSize: 12, marginTop: 2 },
+  progresso: { paddingVertical: 18 },
+  secao: { color: Colors.text, fontFamily: Fontes.semi, fontSize: 16, marginBottom: 12 },
+  linhaAnel: { flexDirection: "row", alignItems: "center", gap: 20 },
+  percentual: { color: Colors.text, fontFamily: Fontes.semi, fontSize: 26 },
+  linhaVariacao: { flexDirection: "row", alignItems: "center", gap: 4 },
+  variacao: { fontFamily: Fontes.semi, fontSize: 20 },
+  comparado: { color: Colors.textSecondary, fontFamily: Fontes.normal, fontSize: 12, marginTop: 2 },
+  grade: { flexDirection: "row", gap: 10 },
+  metrica: { flex: 1, flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 14 },
+  emoji: { fontSize: 24 },
+  valor: { color: Colors.text, fontFamily: Fontes.semi, fontSize: 18 },
+  rotulo: { color: Colors.textSecondary, fontFamily: Fontes.normal, fontSize: 11 },
+  banner: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    backgroundColor: "rgba(88, 28, 180, 0.55)",
+    borderColor: "rgba(199, 125, 255, 0.45)",
+  },
+  trofeu: { fontSize: 30 },
+  bannerTexto: { flex: 1, color: Colors.text, fontFamily: Fontes.media, fontSize: 13 },
 });

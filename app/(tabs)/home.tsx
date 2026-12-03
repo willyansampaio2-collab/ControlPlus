@@ -1,58 +1,132 @@
 import { router } from "expo-router";
-import { ActivityIndicator, StyleSheet, Text } from "react-native";
-import FocusCard from "../../src/components/FocusCard";
-import Header from "../../src/components/Header";
-import MotivationCard from "../../src/components/MotivationCard";
+import { ActivityIndicator, StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import AnelProgresso from "../../src/components/AnelProgresso";
+import Avatar from "../../src/components/Avatar";
+import { BotaoIcone } from "../../src/components/CabecalhoTela";
+import Cartao from "../../src/components/Cartao";
+import GraficoLinha from "../../src/components/GraficoLinha";
+import Icone from "../../src/components/Icone";
+import Logo from "../../src/components/Logo";
 import PrimaryButton from "../../src/components/PrimaryButton";
-import ProgressCard from "../../src/components/ProgressCard";
 import Tela from "../../src/components/Tela";
-import { useSessao } from "../../src/context/AuthContext";
-import { useCarregar } from "../../src/hooks/useCarregar";
-import { progressos } from "../../src/services/controlplus";
+import { useProgresso } from "../../src/hooks/useProgresso";
 import { Colors } from "../../src/styles/colors";
+import { Fontes } from "../../src/styles/fontes";
 import { Global } from "../../src/styles/global";
-import { hojeIso } from "../../src/utils/datas";
+import { serieSemana } from "../../src/utils/estatisticas";
+
+// Mensagem do banner de acordo com o momento do usuário.
+function incentivo(sequencia: number, registrouHoje: boolean, recaiuHoje: boolean) {
+  if (recaiuHoje) return { titulo: "Recair faz parte do caminho.", texto: "Amanhã é um novo começo. Você consegue." };
+  if (!registrouHoje) return { titulo: "Como foi o seu dia?", texto: "Registre seu progresso de hoje." };
+  if (sequencia >= 3) return { titulo: "Você está indo muito bem!", texto: "Continue firme nos seus objetivos." };
+  return { titulo: "Dia registrado!", texto: "Cada dia conta. Continue firme." };
+}
 
 export default function Home() {
-  const { token, usuario } = useSessao();
-  // Resumo e lista em paralelo: a lista diz se o dia de hoje já foi registrado.
-  const { dados, erro, carregando } = useCarregar(() =>
-    Promise.all([progressos.resumo(token, usuario.id), progressos.listar(token, usuario.id)]),
-  );
-  const [resumo, registros] = dados ?? [null, []];
-  const registroDeHoje = registros.find((r) => r.data === hojeIso());
+  const { usuario, resumo, registros, registroDeHoje, erro, carregando } = useProgresso();
+  const primeiroNome = usuario.nome.trim().split(" ")[0];
+  const serie = serieSemana(registros ?? []);
+  const banner = incentivo(resumo?.sequenciaAtual ?? 0, registroDeHoje !== null, registroDeHoje?.metaCumprida === false);
 
   return (
     <Tela>
-      <Header logo titulo={`Olá, ${usuario.nome.split(" ")[0]}`} subtitulo="Continue firme hoje. Você no controle." />
+      <View style={styles.topo}>
+        <BotaoIcone icone="menu" rotulo="Configurações" onPress={() => router.push("/configuracoes")} />
+        <Logo tamanho={30} horizontal />
+        {/* O ponto vermelho avisa que o dia de hoje ainda não foi registrado. */}
+        <BotaoIcone icone="bell-outline" rotulo="Notificações" ponto={!carregando && !registroDeHoje} onPress={() => router.push("/notificacoes")} />
+      </View>
 
-      {carregando && !dados ? (
-        <ActivityIndicator color={Colors.primaryLight} style={{ marginVertical: 80 }} />
+      <Cartao style={styles.saudacao}>
+        <Avatar tamanho={46} />
+        <View>
+          <Text style={styles.ola}>Olá, {primeiroNome}!</Text>
+          <Text style={Global.subtitulo}>Que bom ver você por aqui!</Text>
+        </View>
+      </Cartao>
+
+      {carregando ? (
+        <ActivityIndicator color={Colors.primaryLight} style={{ marginVertical: 60 }} />
       ) : (
-        // O anel mostra o avanço da meta; o número é a sequência atual de dias.
-        <ProgressCard
-          valor={resumo?.sequenciaAtual ?? 0}
-          progresso={(resumo?.percentualMeta ?? 0) / 100}
-          rotulo="DIAS SEGUIDOS"
-          rodape={`${resumo?.diasCumpridos ?? 0} de ${resumo?.metaDias ?? usuario.metaDias} dias da meta`}
-        />
+        <Cartao style={styles.progresso}>
+          <AnelProgresso percentual={resumo?.percentualMeta ?? 0} tamanho={130} espessura={11}>
+            <Text style={styles.percentual}>{Math.round(resumo?.percentualMeta ?? 0)}%</Text>
+            <Text style={styles.legendaAnel}>da sua meta</Text>
+          </AnelProgresso>
+          <View style={styles.divisor} />
+          <View style={styles.numeros}>
+            <View>
+              <View style={styles.linhaNumero}>
+                <Text style={styles.emoji}>🔥</Text>
+                <Text style={styles.numero}>{resumo?.sequenciaAtual ?? 0}</Text>
+              </View>
+              <Text style={styles.legenda}>dias seguidos</Text>
+            </View>
+            <View>
+              <View style={styles.linhaNumero}>
+                <Icone nome="chart-bar" tamanho={20} cor={Colors.accent} />
+                <Text style={styles.numero}>{resumo?.diasCumpridos ?? 0} dias</Text>
+              </View>
+              <Text style={styles.legenda}>no total</Text>
+            </View>
+          </View>
+        </Cartao>
       )}
-
       {erro && <Text style={Global.erro}>{erro}</Text>}
 
+      <TouchableOpacity activeOpacity={0.8} onPress={() => router.push(registroDeHoje ? "/stats" : "/registrar")}>
+        <Cartao style={styles.banner}>
+          <Text style={styles.foguete}>🚀</Text>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.bannerTitulo}>{banner.titulo}</Text>
+            <Text style={styles.bannerTexto}>{banner.texto}</Text>
+          </View>
+          <Icone nome="chevron-right" tamanho={24} cor={Colors.text} />
+        </Cartao>
+      </TouchableOpacity>
+
+      {/* Função principal do app: fica sempre à mão na tela inicial. */}
       <PrimaryButton
         titulo={registroDeHoje ? "Dia de hoje registrado" : "Registrar progresso"}
-        icone={registroDeHoje ? "checkmark-circle" : "add-circle"}
+        icone={registroDeHoje ? "check-circle-outline" : "plus-circle-outline"}
         onPress={() => router.push("/registrar")}
       />
 
-      <Text style={styles.espaco} />
-      <FocusCard vicioNome={usuario.vicioNome} hoje={registroDeHoje ? registroDeHoje.metaCumprida : null} />
-      <MotivationCard />
+      <Cartao style={styles.grafico}>
+        <View style={styles.tituloGrafico}>
+          <Text style={styles.secao}>Seu progresso</Text>
+          <TouchableOpacity onPress={() => router.push("/stats")} style={styles.verDetalhes}>
+            <Text style={styles.link}>Ver detalhes</Text>
+            <Icone nome="chevron-right" tamanho={18} cor={Colors.accent} />
+          </TouchableOpacity>
+        </View>
+        <GraficoLinha valores={serie.valores} rotulos={serie.rotulos} />
+      </Cartao>
     </Tela>
   );
 }
 
 const styles = StyleSheet.create({
-  espaco: { height: 10 },
+  topo: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", minHeight: 52, marginBottom: 12 },
+  saudacao: { flexDirection: "row", alignItems: "center", gap: 14 },
+  ola: { color: Colors.text, fontFamily: Fontes.semi, fontSize: 18 },
+  progresso: { flexDirection: "row", alignItems: "center", paddingVertical: 20 },
+  percentual: { color: Colors.text, fontFamily: Fontes.semi, fontSize: 30, lineHeight: 36 },
+  legendaAnel: { color: Colors.textSecondary, fontFamily: Fontes.normal, fontSize: 11 },
+  divisor: { width: 1, alignSelf: "stretch", backgroundColor: "rgba(92, 80, 200, 0.3)", marginHorizontal: 18 },
+  numeros: { flex: 1, gap: 18 },
+  linhaNumero: { flexDirection: "row", alignItems: "center", gap: 6 },
+  emoji: { fontSize: 18 },
+  numero: { color: Colors.text, fontFamily: Fontes.semi, fontSize: 19 },
+  legenda: { color: Colors.textSecondary, fontFamily: Fontes.normal, fontSize: 12, marginTop: 2 },
+  banner: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 14 },
+  foguete: { fontSize: 28 },
+  bannerTitulo: { color: Colors.text, fontFamily: Fontes.media, fontSize: 14 },
+  bannerTexto: { color: Colors.textSecondary, fontFamily: Fontes.normal, fontSize: 12 },
+  grafico: { marginTop: 14 },
+  tituloGrafico: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 10 },
+  secao: { color: Colors.text, fontFamily: Fontes.semi, fontSize: 16 },
+  verDetalhes: { flexDirection: "row", alignItems: "center" },
+  link: { color: Colors.accent, fontFamily: Fontes.media, fontSize: 13 },
 });

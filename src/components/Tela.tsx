@@ -1,35 +1,46 @@
-import { LinearGradient } from "expo-linear-gradient";
 import { ReactNode } from "react";
-import { ScrollView, StyleSheet, View } from "react-native";
+import { Image, ScrollView, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Colors } from "../styles/colors";
 
 type Props = {
   children: ReactNode;
-  centralizado?: boolean; // para telas curtas, como login
+  centralizado?: boolean; // conteúdo no meio da tela (abertura, login)
+  fundo?: "forte" | "suave"; // intensidade das ondas neon
+  rolar?: boolean;
 };
 
-// Moldura comum de todas as telas: fundo em degradê com as cores do sistema,
-// área segura (notch) e rolagem.
-export default function Tela({ children, centralizado = false }: Props) {
+// Moldura comum: fundo com ondas neon (assets/images/fundo-neon.jpg), área segura e rolagem.
+// A imagem fica em posição absoluta para não influenciar a altura da tela.
+export default function Tela({ children, centralizado = false, fundo = "suave", rolar = true }: Props) {
+  const conteudo = <View style={[styles.coluna, centralizado && styles.centralizado]}>{children}</View>;
   return (
-    <LinearGradient colors={[Colors.backgroundSecondary, Colors.background]} style={styles.fundo}>
-      <SafeAreaView style={styles.fundo} edges={["top", "left", "right"]}>
-        <ScrollView
-          contentContainerStyle={[styles.conteudo, centralizado && styles.centralizado]}
-          keyboardShouldPersistTaps="handled"
-        >
-          <View style={styles.coluna}>{children}</View>
-        </ScrollView>
+    <View style={styles.fundo}>
+      <Image
+        source={require("../../assets/images/fundo-neon.jpg")}
+        style={[StyleSheet.absoluteFill, styles.imagem, { opacity: fundo === "forte" ? 1 : 0.6 }]}
+        resizeMode="cover"
+        accessibilityIgnoresInvertColors
+      />
+      <SafeAreaView style={styles.area} edges={["top", "left", "right"]}>
+        {rolar ? (
+          <ScrollView contentContainerStyle={styles.conteudo} keyboardShouldPersistTaps="handled">
+            {conteudo}
+          </ScrollView>
+        ) : (
+          <View style={[styles.conteudo, styles.area]}>{conteudo}</View>
+        )}
       </SafeAreaView>
-    </LinearGradient>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  fundo: { flex: 1 },
-  conteudo: { padding: 20, paddingBottom: 40, flexGrow: 1 },
+  fundo: { flex: 1, backgroundColor: Colors.background, overflow: "hidden" },
+  imagem: { width: "100%", height: "100%" },
+  area: { flex: 1 },
+  conteudo: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: 32, flexGrow: 1 },
   centralizado: { justifyContent: "center" },
   // Limita a largura no navegador/PWA em telas grandes.
-  coluna: { width: "100%", maxWidth: 520, alignSelf: "center" },
+  coluna: { flexGrow: 1, width: "100%", maxWidth: 480, alignSelf: "center" },
 });

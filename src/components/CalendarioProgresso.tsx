@@ -1,4 +1,3 @@
-import { Ionicons } from "@expo/vector-icons";
 import { useMemo, useState } from "react";
 import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { Colors } from "../styles/colors";
@@ -6,6 +5,8 @@ import type { Progresso } from "../types/api";
 import { hojeIso } from "../utils/datas";
 import { montarMes, NOMES_MESES, somarMeses } from "../utils/calendario";
 import Cartao from "./Cartao";
+import Icone from "./Icone";
+import { Fontes } from "../styles/fontes";
 
 const SEMANA = ["D", "S", "T", "Q", "Q", "S", "S"];
 
@@ -29,7 +30,7 @@ export default function CalendarioProgresso({ registros }: { registros: Progress
           accessibilityLabel="Mês anterior"
           hitSlop={10}
         >
-          <Ionicons name="chevron-back" size={22} color={Colors.primaryLight} />
+          <Icone nome="chevron-left" tamanho={26} cor={Colors.primaryLight} />
         </TouchableOpacity>
         <Text style={styles.mes}>
           {NOMES_MESES[visivel.mes]} {visivel.ano}
@@ -39,7 +40,7 @@ export default function CalendarioProgresso({ registros }: { registros: Progress
           accessibilityLabel="Próximo mês"
           hitSlop={10}
         >
-          <Ionicons name="chevron-forward" size={22} color={Colors.primaryLight} />
+          <Icone nome="chevron-right" tamanho={26} cor={Colors.primaryLight} />
         </TouchableOpacity>
       </View>
 
@@ -94,18 +95,18 @@ function Legenda({ cor, texto }: { cor: string; texto: string }) {
 
 const styles = StyleSheet.create({
   topo: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 12 },
-  mes: { color: Colors.text, fontSize: 18, fontWeight: "700" },
+  mes: { color: Colors.text, fontSize: 17, fontFamily: Fontes.semi },
   linha: { flexDirection: "row" },
   celula: { flex: 1, aspectRatio: 1, margin: 2, alignItems: "center", justifyContent: "center" },
-  semana: { color: Colors.textSecondary, fontSize: 12, textAlign: "center", aspectRatio: undefined, paddingVertical: 4 },
-  dia: { borderRadius: 12, backgroundColor: Colors.backgroundSecondary },
+  semana: { color: Colors.textSecondary, fontSize: 12, fontFamily: Fontes.media, textAlign: "center", aspectRatio: undefined, paddingVertical: 4 },
+  dia: { borderRadius: 12, backgroundColor: "rgba(30, 24, 90, 0.6)" },
   cumprido: { backgroundColor: Colors.success + "33", borderWidth: 1, borderColor: Colors.success },
   recaida: { backgroundColor: Colors.error + "33", borderWidth: 1, borderColor: Colors.error },
-  hoje: { borderWidth: 2, borderColor: Colors.primaryLight },
-  numero: { color: Colors.textSecondary, fontSize: 14 },
-  numeroMarcado: { color: Colors.text, fontWeight: "700" },
+  hoje: { borderWidth: 2, borderColor: Colors.magenta, boxShadow: "0 0 10px rgba(224, 64, 251, 0.6)" },
+  numero: { color: Colors.textSecondary, fontSize: 14, fontFamily: Fontes.normal },
+  numeroMarcado: { color: Colors.text, fontFamily: Fontes.semi },
   legenda: { flexDirection: "row", gap: 16, marginTop: 12, justifyContent: "center" },
   itemLegenda: { flexDirection: "row", alignItems: "center", gap: 6 },
   bolinha: { width: 10, height: 10, borderRadius: 5 },
-  textoLegenda: { color: Colors.textSecondary, fontSize: 13 },
+  textoLegenda: { color: Colors.textSecondary, fontSize: 12, fontFamily: Fontes.normal },
 });

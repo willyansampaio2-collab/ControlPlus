@@ -62,6 +62,15 @@ public class UsuarioService {
         return converter(repository.save(usuario));
     }
 
+    public void alterarSenha(Long id, AlterarSenhaRequest dados) {
+        Usuario usuario = encontrar(id);
+        if (usuario.getSenhaHash() == null || !senhas.matches(dados.senhaAtual(), usuario.getSenhaHash())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Senha atual incorreta");
+        }
+        usuario.setSenhaHash(senhas.encode(dados.novaSenha()));
+        repository.save(usuario);
+    }
+
     public void excluir(Long id) {
         Usuario usuario = encontrar(id);
         repository.delete(usuario);

@@ -1,16 +1,16 @@
 import { router } from "expo-router";
 import { useState } from "react";
-import { Text, TextInput, TouchableOpacity } from "react-native";
-import Header from "../src/components/Header";
-import PrimaryButton from "../src/components/PrimaryButton";
-import Tela from "../src/components/Tela";
-import VicioSelector from "../src/components/VicioSelector";
-import { useAuth, useSessao } from "../src/context/AuthContext";
-import { useCarregar } from "../src/hooks/useCarregar";
-import { usuarios, vicios } from "../src/services/controlplus";
-import { Colors } from "../src/styles/colors";
-import { Global } from "../src/styles/global";
-import { validarPerfil } from "../src/utils/validacao";
+import { Text } from "react-native";
+import CabecalhoTela from "../../src/components/CabecalhoTela";
+import Campo from "../../src/components/Campo";
+import PrimaryButton from "../../src/components/PrimaryButton";
+import Tela from "../../src/components/Tela";
+import VicioSelector from "../../src/components/VicioSelector";
+import { useAuth, useSessao } from "../../src/context/AuthContext";
+import { useCarregar } from "../../src/hooks/useCarregar";
+import { usuarios, vicios } from "../../src/services/controlplus";
+import { Global } from "../../src/styles/global";
+import { validarPerfil } from "../../src/utils/validacao";
 
 // Edição de nome, e-mail, meta e vício (PUT /usuarios/{id}).
 export default function EditarPerfil() {
@@ -52,7 +52,14 @@ export default function EditarPerfil() {
 
   return (
     <Tela>
-      <Header titulo="Editar perfil" />
+      <CabecalhoTela titulo="Editar Perfil" voltar />
+
+      <Text style={Global.rotulo}>Nome</Text>
+      <Campo icone="account-outline" value={nome} onChangeText={setNome} placeholder="Nome completo" />
+      <Text style={Global.rotulo}>E-mail</Text>
+      <Campo icone="email-outline" value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" placeholder="E-mail" />
+      <Text style={Global.rotulo}>Meta (dias sem o vício)</Text>
+      <Campo icone="bullseye-arrow" value={metaDias} onChangeText={setMetaDias} keyboardType="number-pad" placeholder="Ex.: 30" />
 
       {catalogo.dados && (
         <VicioSelector
@@ -64,28 +71,8 @@ export default function EditarPerfil() {
         />
       )}
 
-      <Text style={Global.rotulo}>Nome</Text>
-      <TextInput style={Global.input} value={nome} onChangeText={setNome} placeholderTextColor={Colors.textSecondary} />
-
-      <Text style={Global.rotulo}>E-mail</Text>
-      <TextInput
-        style={Global.input}
-        value={email}
-        onChangeText={setEmail}
-        autoCapitalize="none"
-        keyboardType="email-address"
-      />
-
-      <Text style={Global.rotulo}>Meta (dias sem o vício)</Text>
-      <TextInput style={Global.input} value={metaDias} onChangeText={setMetaDias} keyboardType="number-pad" />
-
-      <PrimaryButton titulo="Salvar" onPress={salvar} carregando={enviando} />
-
+      <PrimaryButton titulo="Salvar" seta onPress={salvar} carregando={enviando} />
       {mensagem !== "" && <Text style={Global.erro}>{mensagem}</Text>}
-
-      <TouchableOpacity onPress={() => router.back()}>
-        <Text style={Global.link}>Cancelar</Text>
-      </TouchableOpacity>
     </Tela>
   );
 }

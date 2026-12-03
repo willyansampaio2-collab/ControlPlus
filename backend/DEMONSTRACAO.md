@@ -76,6 +76,8 @@ Invoke-RestMethod "$api/usuarios/$($usuario.id)" -Headers $h -Method Delete
 
 ## Contrato REST
 
+Troca de senha: `PUT /usuarios/{id}/senha` com `{"senhaAtual":"...","novaSenha":"..."}`. Retorna 204; 400 se a senha atual não confere ou a nova tem menos de 6 caracteres; 403 para outro usuário.
+
 Todas as rotas começam com `/usuarios/{usuarioId}/progressos`.
 
 | Método | Sufixo | Resultado |

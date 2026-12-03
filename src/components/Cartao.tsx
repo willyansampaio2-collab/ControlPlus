@@ -1,20 +1,19 @@
 import { ReactNode } from "react";
 import { StyleProp, StyleSheet, View, ViewStyle } from "react-native";
-import { Colors } from "../styles/colors";
 
-// Cartão padrão: fundo do sistema, borda suave e leve brilho roxo.
+// Cartão "vidro" do modelo: azul-escuro translúcido com borda suave.
 export default function Cartao({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
   return <View style={[styles.cartao, style]}>{children}</View>;
 }
 
 const styles = StyleSheet.create({
   cartao: {
-    backgroundColor: Colors.card,
-    borderRadius: 22,
+    backgroundColor: "rgba(20, 15, 62, 0.82)",
+    borderRadius: 20,
     borderWidth: 1,
-    borderColor: Colors.border,
-    padding: 18,
-    marginBottom: 14,
-    boxShadow: `0 6px 24px ${Colors.glow}22`,
+    borderColor: "rgba(92, 80, 200, 0.28)",
+    padding: 16,
+    marginBottom: 12,
+    boxShadow: "0 8px 28px rgba(20, 10, 80, 0.45)",
   },
 });

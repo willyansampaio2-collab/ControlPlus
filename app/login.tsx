@@ -1,11 +1,13 @@
 import { router } from "expo-router";
 import { useState } from "react";
-import { Text, TextInput, TouchableOpacity } from "react-native";
-import Header from "../src/components/Header";
+import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import Campo from "../src/components/Campo";
+import Logo from "../src/components/Logo";
 import PrimaryButton from "../src/components/PrimaryButton";
 import Tela from "../src/components/Tela";
 import { useAuth } from "../src/context/AuthContext";
 import { Colors } from "../src/styles/colors";
+import { Fontes } from "../src/styles/fontes";
 import { Global } from "../src/styles/global";
 import { validarLogin } from "../src/utils/validacao";
 
@@ -14,6 +16,7 @@ export default function LoginScreen() {
   const [email, setEmail] = useState("");
   const [senha, setSenha] = useState("");
   const [mensagem, setMensagem] = useState("");
+  const [aviso, setAviso] = useState("");
   const [enviando, setEnviando] = useState(false);
 
   async function enviar() {
@@ -37,35 +40,53 @@ export default function LoginScreen() {
 
   return (
     <Tela centralizado>
-      <Header logo titulo="Entrar" subtitulo="Que bom ter você de volta." />
+      <View style={styles.topo}>
+        <Logo tamanho={96} />
+        <Text style={styles.titulo}>Bem-vindo de volta! 👋</Text>
+        <Text style={Global.subtitulo}>Faça login para continuar</Text>
+      </View>
 
-      <TextInput
-        style={Global.input}
-        placeholder="Digite seu e-mail"
-        placeholderTextColor={Colors.textSecondary}
+      <Campo
+        icone="account-outline"
+        placeholder="E-mail"
         value={email}
         onChangeText={setEmail}
         autoCapitalize="none"
         keyboardType="email-address"
+        autoComplete="email"
       />
+      <Campo icone="lock-outline" senha placeholder="Senha" value={senha} onChangeText={setSenha} onSubmitEditing={enviar} />
 
-      <TextInput
-        style={Global.input}
-        placeholder="Digite sua senha"
-        placeholderTextColor={Colors.textSecondary}
-        value={senha}
-        onChangeText={setSenha}
-        secureTextEntry
-        onSubmitEditing={enviar}
-      />
-
-      <PrimaryButton titulo="Entrar" onPress={enviar} carregando={enviando} />
-
+      <PrimaryButton titulo="Entrar" seta onPress={enviar} carregando={enviando} />
       {mensagem !== "" && <Text style={Global.erro}>{mensagem}</Text>}
 
-      <TouchableOpacity onPress={() => router.push("/register")}>
-        <Text style={Global.link}>Não possui conta? Cadastre-se</Text>
+      {/* Recuperação por e-mail exigiria um serviço de envio que o projeto ainda não tem. */}
+      <TouchableOpacity
+        onPress={() => setAviso("A recuperação de senha ainda não está disponível. Se já estiver logado, troque a senha em Configurações.")}
+      >
+        <Text style={styles.esqueceu}>Esqueceu sua senha?</Text>
       </TouchableOpacity>
+      {aviso !== "" && <Text style={styles.aviso}>{aviso}</Text>}
+
+      <View style={styles.ou}>
+        <View style={styles.traco} />
+        <Text style={styles.textoOu}>ou</Text>
+        <View style={styles.traco} />
+      </View>
+
+      <PrimaryButton titulo="Criar uma conta" variante="contorno" onPress={() => router.push("/register")} />
+      <Text style={styles.rodape}>ControlPlus • Sua evolução, sempre.</Text>
     </Tela>
   );
 }
+
+const styles = StyleSheet.create({
+  topo: { alignItems: "center", marginBottom: 26 },
+  titulo: { color: Colors.text, fontFamily: Fontes.semi, fontSize: 20, marginTop: 18, marginBottom: 2 },
+  esqueceu: { color: Colors.accent, fontFamily: Fontes.media, fontSize: 13, textAlign: "center", marginTop: 18 },
+  aviso: { color: Colors.textSecondary, fontFamily: Fontes.normal, fontSize: 12, textAlign: "center", marginTop: 8 },
+  ou: { flexDirection: "row", alignItems: "center", gap: 10, marginTop: 18, marginBottom: 6 },
+  traco: { flex: 1, height: 1, backgroundColor: Colors.border },
+  textoOu: { color: Colors.textSecondary, fontFamily: Fontes.normal, fontSize: 12 },
+  rodape: { color: Colors.textSecondary, fontFamily: Fontes.normal, fontSize: 12, textAlign: "center", marginTop: 26 },
+});
