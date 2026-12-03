@@ -22,7 +22,9 @@ export function useCarregar<T>(buscar: () => Promise<T>) {
       })
       .catch((e: unknown) => {
         if (!ativo) return;
-        if (e instanceof ApiError && e.status === 401) sair();
+        // Só um 401 numa rota com token significa sessão expirada. Um 401 numa rota
+        // pública (catálogos) não deve tirar a pessoa do app.
+        if (e instanceof ApiError && e.status === 401 && e.comToken) sair();
         setErro(e instanceof Error ? e.message : "Erro inesperado.");
       })
       .finally(() => ativo && setCarregando(false));

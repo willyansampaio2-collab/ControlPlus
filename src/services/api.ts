@@ -7,6 +7,7 @@ export class ApiError extends Error {
     public status: number,
     message: string,
     public campos: Record<string, string> = {},
+    public comToken = false, // a requisição levava o token da sessão?
   ) {
     super(message);
     this.name = "ApiError";
@@ -39,12 +40,17 @@ export async function requisitar<T>(caminho: string, opcoes: Opcoes = {}): Promi
   if (resposta.status === 204) return undefined as T;
 
   const texto = await resposta.text();
-  const dados = texto ? JSON.parse(texto) : undefined;
+  let dados;
+  try {
+    dados = texto ? JSON.parse(texto) : undefined;
+  } catch {
+    dados = undefined; // resposta que não é JSON (ex.: página de erro do servidor)
+  }
 
   if (!resposta.ok) {
     const mensagem =
       dados?.detail ?? (resposta.status === 401 ? "Sessão expirada. Entre novamente." : "Erro inesperado.");
-    throw new ApiError(resposta.status, mensagem, dados?.campos ?? {});
+    throw new ApiError(resposta.status, mensagem, dados?.campos ?? {}, Boolean(opcoes.token));
   }
   return dados as T;
 }

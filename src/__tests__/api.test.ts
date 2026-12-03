@@ -45,6 +45,13 @@ describe("requisitar", () => {
     await expect(requisitar("/usuarios")).rejects.toMatchObject({ status: 401, message: "Sessão expirada. Entre novamente." });
   });
 
+  it("marca se o 401 veio de uma rota com token (só esse encerra a sessão)", async () => {
+    respostaFalsa(401);
+    await expect(requisitar("/gatilhos")).rejects.toMatchObject({ status: 401, comToken: false });
+    respostaFalsa(401);
+    await expect(requisitar("/usuarios/1", { token: "abc" })).rejects.toMatchObject({ status: 401, comToken: true });
+  });
+
   it("aceita 204 sem corpo", async () => {
     respostaFalsa(204);
     await expect(requisitar("/usuarios/1", { metodo: "DELETE", token: "abc" })).resolves.toBeUndefined();
