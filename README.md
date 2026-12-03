@@ -16,15 +16,16 @@ O projeto usa a API Java com PostgreSQL como back-end. O Firebase, citado em ver
 
 ```
 app/              telas (rotas do Expo Router); app/(tabs) são as abas após o login
-src/components/   componentes reutilizáveis
+src/components/   componentes visuais (Tela, Header, Cartao, PrimaryButton, VicioSelector, CalendarioProgresso...)
 src/context/      sessão do usuário (AuthContext)
 src/hooks/        useCarregar: busca dados da API ao abrir a tela
 src/services/     comunicação com a API (único lugar que usa fetch)
 src/types/        tipos dos dados da API
-src/utils/        validação de formulários e datas
+src/utils/        validação de formulários, datas, calendário e frases
 src/styles/       cores e estilos
 src/__tests__/    testes do app (Jest)
-assets/images/    imagens
+assets/images/    imagens e ícones do app
+public/           arquivos do PWA (manifesto, ícones, service worker)
 backend/          API Spring Boot (ver backend/README.md)
 ```
 
@@ -46,7 +47,16 @@ backend/          API Spring Boot (ver backend/README.md)
    - No celular com Expo Go, o app usa o IP do computador que roda o Expo, na porta 8080. Celular e computador precisam estar na mesma rede Wi-Fi.
    - Para outro endereço, crie `.env.local` a partir de `.env.example`.
 
-O app abre na tela inicial; crie uma conta (nome, e-mail, senha e meta em dias) e registre o progresso de cada dia. A sessão fica só na memória: ao fechar o app, é preciso entrar de novo.
+O app abre na tela inicial; crie uma conta (vício que quer controlar, nome, e-mail, senha e meta em dias) e registre o progresso de cada dia. O Histórico mostra um calendário do mês (verde = sem recaída, vermelho = recaída). A sessão fica salva no aparelho até o token expirar (2 horas).
+
+### PWA (instalar pelo navegador)
+
+1. Gere a versão web: `npx expo export -p web` (cria a pasta `dist/`).
+2. Publique `dist/` em qualquer servidor de arquivos estáticos com **HTTPS** (o navegador só instala PWA em HTTPS ou em `localhost`). Para testar localmente: `npx serve dist -l 8081`.
+3. A API precisa aceitar a origem do PWA: rode-a com `CORS_ORIGENS=https://seu-endereco` (no perfil `dev`, `http://localhost:8081` já é aceito).
+4. Abra o endereço no Chrome (Android/computador) e use "Instalar app", ou no Safari (iPhone) use "Adicionar à Tela de Início".
+
+O manifesto está em `public/manifest.json`, os ícones em `public/icons/` e o service worker em `public/sw.js` (guarda só os arquivos do app, nunca dados da API).
 
 ## Verificações
 

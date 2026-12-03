@@ -1,6 +1,9 @@
 import { router } from "expo-router";
 import { useState } from "react";
-import { ActivityIndicator, StyleSheet, Text, TextInput, TouchableOpacity, View } from "react-native";
+import { StyleSheet, Text, TextInput, TouchableOpacity, View } from "react-native";
+import Header from "../src/components/Header";
+import PrimaryButton from "../src/components/PrimaryButton";
+import Tela from "../src/components/Tela";
 import { useSessao } from "../src/context/AuthContext";
 import { ApiError } from "../src/services/api";
 import { progressos } from "../src/services/controlplus";
@@ -43,9 +46,8 @@ export default function Registrar() {
   }
 
   return (
-    <View style={[Global.tela, Global.centro]}>
-      <Text style={Global.titulo}>Como foi hoje?</Text>
-      <Text style={Global.subtitulo}>{formatarData(hoje)}</Text>
+    <Tela centralizado>
+      <Header titulo="Como foi hoje?" subtitulo={formatarData(hoje)} />
 
       <View style={styles.opcoes}>
         <Opcao texto="💪 Consegui" ativa={metaCumprida === true} onPress={() => setMetaCumprida(true)} />
@@ -62,23 +64,21 @@ export default function Registrar() {
         multiline
       />
 
-      <TouchableOpacity style={Global.botao} onPress={salvar} disabled={enviando}>
-        {enviando ? <ActivityIndicator color={Colors.text} /> : <Text style={Global.textoBotao}>Salvar</Text>}
-      </TouchableOpacity>
+      <PrimaryButton titulo="Salvar" onPress={salvar} carregando={enviando} />
 
       {mensagem !== "" && <Text style={Global.erro}>{mensagem}</Text>}
 
       <TouchableOpacity onPress={() => router.back()}>
         <Text style={Global.link}>Cancelar</Text>
       </TouchableOpacity>
-    </View>
+    </Tela>
   );
 }
 
 function Opcao({ texto, ativa, onPress }: { texto: string; ativa: boolean; onPress: () => void }) {
   return (
     <TouchableOpacity style={[styles.opcao, ativa && styles.opcaoAtiva]} onPress={onPress}>
-      <Text style={Global.textoBotao}>{texto}</Text>
+      <Text style={styles.textoOpcao}>{texto}</Text>
     </TouchableOpacity>
   );
 }
@@ -94,13 +94,18 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.card,
     borderWidth: 1,
     borderColor: Colors.border,
-    borderRadius: 16,
-    paddingVertical: 20,
+    borderRadius: 18,
+    paddingVertical: 22,
     alignItems: "center",
   },
   opcaoAtiva: {
     borderColor: Colors.primaryLight,
     backgroundColor: Colors.backgroundSecondary,
+  },
+  textoOpcao: {
+    color: Colors.text,
+    fontWeight: "700",
+    fontSize: 16,
   },
   observacoes: {
     minHeight: 90,

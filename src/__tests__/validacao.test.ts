@@ -6,6 +6,8 @@ const cadastroOk = {
   senha: "segredo1",
   confirmarSenha: "segredo1",
   metaDias: "30",
+  vicio: "CIGARRO",
+  vicioDescricao: "",
 };
 
 describe("validarLogin", () => {
@@ -35,6 +37,15 @@ describe("validarCadastro", () => {
     expect(validarCadastro({ ...cadastroOk, metaDias })).toBe(
       "A meta deve ser um número de dias maior que zero.",
     );
+  });
+
+  it("exige escolher um vício", () => {
+    expect(validarCadastro({ ...cadastroOk, vicio: null })).toBe("Escolha o vício que quer acompanhar.");
+  });
+
+  it('exige descrição quando o vício é "Outro"', () => {
+    expect(validarCadastro({ ...cadastroOk, vicio: "OUTRO" })).toBe('Descreva o vício em "Outro".');
+    expect(validarCadastro({ ...cadastroOk, vicio: "OUTRO", vicioDescricao: "Café" })).toBeNull();
   });
 
   it("respeita o limite de 72 caracteres da senha (BCrypt na API)", () => {

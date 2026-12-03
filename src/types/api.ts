@@ -7,7 +7,12 @@ export type Usuario = {
   email: string;
   metaDias: number;
   dataInicio: string; // AAAA-MM-DD
+  vicio: string | null; // código do catálogo, ex.: "CIGARRO" (nulo em contas antigas)
+  vicioNome: string | null; // texto para exibir
 };
+
+// Item de GET /vicios.
+export type VicioOpcao = { codigo: string; nome: string };
 
 export type LoginResponse = {
   token: string;
@@ -16,12 +21,15 @@ export type LoginResponse = {
   usuario: Usuario;
 };
 
-export type CadastroUsuario = {
+export type DadosPerfil = {
   nome: string;
   email: string;
-  senha: string;
   metaDias: number;
+  vicio: string;
+  vicioDescricao?: string; // obrigatória quando vicio = "OUTRO"
 };
+
+export type CadastroUsuario = DadosPerfil & { senha: string };
 
 export type Progresso = {
   id: number;

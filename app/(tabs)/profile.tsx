@@ -1,9 +1,11 @@
 import { router } from "expo-router";
-import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { StyleSheet, Text, View } from "react-native";
+import Cartao from "../../src/components/Cartao";
+import Header from "../../src/components/Header";
+import PrimaryButton from "../../src/components/PrimaryButton";
+import Tela from "../../src/components/Tela";
 import { useAuth, useSessao } from "../../src/context/AuthContext";
 import { Colors } from "../../src/styles/colors";
-import { Global } from "../../src/styles/global";
 import { formatarData } from "../../src/utils/datas";
 
 export default function Profile() {
@@ -16,26 +18,30 @@ export default function Profile() {
   }
 
   return (
-    <SafeAreaView style={Global.tela}>
-      <Text style={[Global.titulo, { marginTop: 20 }]}>Perfil</Text>
+    <Tela>
+      <Header titulo="Perfil" />
 
-      <View style={styles.card}>
-        <Linha rotulo="Nome" valor={usuario.nome} />
-        <Linha rotulo="E-mail" valor={usuario.email} />
-        <Linha rotulo="Meta" valor={`${usuario.metaDias} dias`} />
-        <Linha rotulo="Começou em" valor={formatarData(usuario.dataInicio)} />
+      <View style={styles.avatar}>
+        <Text style={styles.inicial}>{usuario.nome.trim().charAt(0).toUpperCase()}</Text>
       </View>
 
-      <TouchableOpacity style={Global.botaoSecundario} onPress={encerrar}>
-        <Text style={Global.textoBotao}>Sair</Text>
-      </TouchableOpacity>
-    </SafeAreaView>
+      <Cartao>
+        <Linha rotulo="Nome" valor={usuario.nome} />
+        <Linha rotulo="E-mail" valor={usuario.email} />
+        <Linha rotulo="Vício acompanhado" valor={usuario.vicioNome ?? "Não definido"} />
+        <Linha rotulo="Meta" valor={`${usuario.metaDias} dias`} />
+        <Linha rotulo="Começou em" valor={formatarData(usuario.dataInicio)} ultima />
+      </Cartao>
+
+      <PrimaryButton titulo="Editar perfil" icone="create-outline" onPress={() => router.push("/editar-perfil")} />
+      <PrimaryButton titulo="Sair" icone="log-out-outline" variante="contorno" onPress={encerrar} />
+    </Tela>
   );
 }
 
-function Linha({ rotulo, valor }: { rotulo: string; valor: string }) {
+function Linha({ rotulo, valor, ultima = false }: { rotulo: string; valor: string; ultima?: boolean }) {
   return (
-    <View style={styles.linha}>
+    <View style={[styles.linha, ultima && { borderBottomWidth: 0 }]}>
       <Text style={styles.rotulo}>{rotulo}</Text>
       <Text style={styles.valor}>{valor}</Text>
     </View>
@@ -43,24 +49,20 @@ function Linha({ rotulo, valor }: { rotulo: string; valor: string }) {
 }
 
 const styles = StyleSheet.create({
-  card: {
-    backgroundColor: Colors.card,
-    borderRadius: 20,
-    padding: 20,
-    marginTop: 20,
+  avatar: {
+    width: 84,
+    height: 84,
+    borderRadius: 42,
+    backgroundColor: Colors.primary,
+    alignSelf: "center",
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: 18,
+    borderWidth: 2,
+    borderColor: Colors.primaryLight,
   },
-  linha: {
-    paddingVertical: 10,
-    borderBottomWidth: 1,
-    borderBottomColor: Colors.border,
-  },
-  rotulo: {
-    color: Colors.textSecondary,
-    fontSize: 13,
-  },
-  valor: {
-    color: Colors.text,
-    fontSize: 17,
-    marginTop: 2,
-  },
+  inicial: { color: Colors.text, fontSize: 36, fontWeight: "700" },
+  linha: { paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: Colors.border },
+  rotulo: { color: Colors.textSecondary, fontSize: 13 },
+  valor: { color: Colors.text, fontSize: 17, marginTop: 2 },
 });

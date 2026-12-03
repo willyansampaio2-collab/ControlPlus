@@ -1,10 +1,14 @@
 package br.edu.controlplus.dto;
 
+import br.edu.controlplus.model.Vicio;
 import jakarta.validation.constraints.*;
 
 // DTO de entrada: define quais dados o cliente pode enviar.
+// vicioDescricao só é usada (e obrigatória) quando vicio = OUTRO.
 public record UsuarioRequest(
     @NotBlank(message = "Informe o nome") String nome,
     @NotBlank @Email(message = "Informe um e-mail válido") String email,
-    @NotNull @Positive(message = "A meta deve ser positiva") Integer metaDias
+    @NotNull @Positive(message = "A meta deve ser positiva") Integer metaDias,
+    @NotNull(message = "Escolha o vício que quer acompanhar") Vicio vicio,
+    @Size(max = 60, message = "A descrição deve ter até 60 caracteres") String vicioDescricao
 ) { }

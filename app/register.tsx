@@ -1,33 +1,49 @@
 import { router } from "expo-router";
 import { useState } from "react";
-import { ActivityIndicator, ScrollView, Text, TextInput, TouchableOpacity } from "react-native";
+import { Text, TextInput, TouchableOpacity } from "react-native";
+import Header from "../src/components/Header";
+import PrimaryButton from "../src/components/PrimaryButton";
+import Tela from "../src/components/Tela";
+import VicioSelector from "../src/components/VicioSelector";
 import { useAuth } from "../src/context/AuthContext";
+import { useCarregar } from "../src/hooks/useCarregar";
 import { ApiError } from "../src/services/api";
+import { vicios } from "../src/services/controlplus";
 import { Colors } from "../src/styles/colors";
 import { Global } from "../src/styles/global";
 import { validarCadastro } from "../src/utils/validacao";
 
 export default function RegisterScreen() {
   const { cadastrar } = useAuth();
+  const catalogo = useCarregar(vicios.listar);
   const [nome, setNome] = useState("");
   const [email, setEmail] = useState("");
   const [senha, setSenha] = useState("");
   const [confirmarSenha, setConfirmarSenha] = useState("");
   const [metaDias, setMetaDias] = useState("30");
+  const [vicio, setVicio] = useState<string | null>(null);
+  const [vicioDescricao, setVicioDescricao] = useState("");
   const [mensagem, setMensagem] = useState("");
   const [enviando, setEnviando] = useState(false);
 
   async function enviar() {
-    const erro = validarCadastro({ nome, email, senha, confirmarSenha, metaDias });
-    if (erro) {
-      setMensagem(erro);
+    const erro = validarCadastro({ nome, email, senha, confirmarSenha, metaDias, vicio, vicioDescricao });
+    if (erro || !vicio) {
+      setMensagem(erro ?? "");
       return;
     }
 
     setEnviando(true);
     setMensagem("");
     try {
-      await cadastrar({ nome: nome.trim(), email: email.trim(), senha, metaDias: Number(metaDias) });
+      await cadastrar({
+        nome: nome.trim(),
+        email: email.trim(),
+        senha,
+        metaDias: Number(metaDias),
+        vicio,
+        vicioDescricao: vicio === "OUTRO" ? vicioDescricao.trim() : undefined,
+      });
       router.replace("/home");
     } catch (e) {
       // Erros de campo vindos da API (ex.: e-mail inválido) aparecem junto da mensagem.
@@ -40,10 +56,20 @@ export default function RegisterScreen() {
   }
 
   return (
-    <ScrollView style={Global.tela} contentContainerStyle={{ paddingVertical: 40 }}>
-      <Text style={Global.titulo}>Cadastro</Text>
+    <Tela>
+      <Header logo titulo="Criar conta" subtitulo="Escolha o que quer controlar e defina sua meta." />
 
-      <Text style={Global.subtitulo}>Defina sua meta e comece hoje.</Text>
+      {catalogo.dados ? (
+        <VicioSelector
+          opcoes={catalogo.dados}
+          valor={vicio}
+          descricao={vicioDescricao}
+          onChange={setVicio}
+          onDescricao={setVicioDescricao}
+        />
+      ) : (
+        catalogo.erro && <Text style={Global.erro}>{catalogo.erro}</Text>
+      )}
 
       <TextInput
         style={Global.input}
@@ -81,7 +107,7 @@ export default function RegisterScreen() {
         secureTextEntry
       />
 
-      <Text style={{ color: Colors.textSecondary, marginBottom: 6 }}>Meta (dias sem o hábito)</Text>
+      <Text style={Global.rotulo}>Meta (dias sem o vício)</Text>
       <TextInput
         style={Global.input}
         placeholder="Ex.: 30"
@@ -91,15 +117,13 @@ export default function RegisterScreen() {
         keyboardType="number-pad"
       />
 
-      <TouchableOpacity style={Global.botao} onPress={enviar} disabled={enviando}>
-        {enviando ? <ActivityIndicator color={Colors.text} /> : <Text style={Global.textoBotao}>Cadastrar</Text>}
-      </TouchableOpacity>
+      <PrimaryButton titulo="Cadastrar" onPress={enviar} carregando={enviando} />
 
       {mensagem !== "" && <Text style={Global.erro}>{mensagem}</Text>}
 
       <TouchableOpacity onPress={() => router.push("/login")}>
         <Text style={Global.link}>Já tem conta? Entre</Text>
       </TouchableOpacity>
-    </ScrollView>
+    </Tela>
   );
 }

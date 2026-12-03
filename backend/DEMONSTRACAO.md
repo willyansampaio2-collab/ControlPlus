@@ -30,6 +30,7 @@ $usuario = Invoke-RestMethod "$api/usuarios" -Method Post -ContentType 'applicat
     email = "demo-$([guid]::NewGuid().ToString('N'))@example.com"
     senha = 'senha123'
     metaDias = 30
+    vicio = 'CIGARRO' # códigos em GET /vicios
 } | ConvertTo-Json)
 
 # Login: a resposta traz o token que vai no header de todas as outras chamadas.
@@ -94,7 +95,8 @@ Erros retornam `ProblemDetail` com `status` e `detail`; erros de validação inc
 
 ## Autenticação
 
-- `POST /usuarios` (cadastro, com `senha` de 6 a 72 caracteres) e `POST /auth/login` são públicos.
+- `POST /usuarios` (cadastro, com `senha` de 6 a 72 caracteres e `vicio`), `POST /auth/login` e `GET /vicios` (catálogo) são públicos.
+- `vicio` é um código do catálogo (`CIGARRO`, `ALCOOL`, `APOSTAS`, `REDES_SOCIAIS`, `JOGOS`, `ACUCAR`, `OUTRO`); com `OUTRO`, `vicioDescricao` é obrigatória.
 - O login devolve `{"token", "tipo":"Bearer", "expiraEm", "usuario"}`. O token vale 2 horas (`controlplus.jwt.expiracao-minutos`).
 - Todas as outras rotas exigem `Authorization: Bearer <token>`: sem token ou com token inválido, 401.
 - O ID da URL precisa ser o do dono do token; caso contrário, 403. `GET /usuarios` devolve apenas o próprio usuário.

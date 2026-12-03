@@ -1,12 +1,20 @@
 import { Ionicons } from "@expo/vector-icons";
 import { Redirect, Tabs } from "expo-router";
+import { ActivityIndicator, View } from "react-native";
 import { useAuth } from "../../src/context/AuthContext";
 import { Colors } from "../../src/styles/colors";
 
 // Abas do app. Só abrem com login: sem sessão, volta para a tela de login.
 // O grupo "(tabs)" não aparece na URL: as rotas continuam /home, /history, /stats e /profile.
 export default function TabsLayout() {
-  const { sessao } = useAuth();
+  const { sessao, carregandoSessao } = useAuth();
+  if (carregandoSessao) {
+    return (
+      <View style={{ flex: 1, backgroundColor: Colors.background, justifyContent: "center" }}>
+        <ActivityIndicator color={Colors.primaryLight} />
+      </View>
+    );
+  }
   if (!sessao) return <Redirect href="/login" />;
 
   return (
@@ -15,7 +23,14 @@ export default function TabsLayout() {
         headerShown: false,
         tabBarActiveTintColor: Colors.primaryLight,
         tabBarInactiveTintColor: Colors.textSecondary,
-        tabBarStyle: { backgroundColor: Colors.backgroundSecondary, borderTopColor: Colors.border },
+        tabBarStyle: {
+          backgroundColor: Colors.backgroundSecondary,
+          borderTopColor: Colors.border,
+          height: 64,
+          paddingTop: 6,
+          paddingBottom: 8,
+        },
+        tabBarLabelStyle: { fontSize: 12, fontWeight: "600" },
         sceneStyle: { backgroundColor: Colors.background },
       }}
     >

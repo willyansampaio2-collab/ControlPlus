@@ -1,40 +1,33 @@
-import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
-import {
-    ActivityIndicator,
-    Image,
-    ScrollView,
-    StyleSheet,
-    Text,
-    TouchableOpacity,
-    View,
-} from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { ActivityIndicator, StyleSheet, Text } from "react-native";
+import FocusCard from "../../src/components/FocusCard";
+import Header from "../../src/components/Header";
+import MotivationCard from "../../src/components/MotivationCard";
+import PrimaryButton from "../../src/components/PrimaryButton";
 import ProgressCard from "../../src/components/ProgressCard";
+import Tela from "../../src/components/Tela";
 import { useSessao } from "../../src/context/AuthContext";
 import { useCarregar } from "../../src/hooks/useCarregar";
 import { progressos } from "../../src/services/controlplus";
 import { Colors } from "../../src/styles/colors";
 import { Global } from "../../src/styles/global";
+import { hojeIso } from "../../src/utils/datas";
 
 export default function Home() {
   const { token, usuario } = useSessao();
-  const { dados: resumo, erro, carregando } = useCarregar(() => progressos.resumo(token, usuario.id));
+  // Resumo e lista em paralelo: a lista diz se o dia de hoje já foi registrado.
+  const { dados, erro, carregando } = useCarregar(() =>
+    Promise.all([progressos.resumo(token, usuario.id), progressos.listar(token, usuario.id)]),
+  );
+  const [resumo, registros] = dados ?? [null, []];
+  const registroDeHoje = registros.find((r) => r.data === hojeIso());
 
   return (
-    <SafeAreaView style={styles.container}>
-      <ScrollView contentContainerStyle={{ paddingBottom: 24 }}>
-      <Image
-        source={require("../../assets/images/logo.png")}
-        style={styles.logo}
-      />
+    <Tela>
+      <Header logo titulo={`Olá, ${usuario.nome.split(" ")[0]}`} subtitulo="Continue firme hoje. Você no controle." />
 
-      <Text style={styles.subtitle}>Continue firme hoje, {usuario.nome.split(" ")[0]},</Text>
-
-      <Text style={styles.highlight}>você no controle.</Text>
-
-      {carregando && !resumo ? (
-        <ActivityIndicator color={Colors.primaryLight} style={{ marginTop: 60 }} />
+      {carregando && !dados ? (
+        <ActivityIndicator color={Colors.primaryLight} style={{ marginVertical: 80 }} />
       ) : (
         // O anel mostra o avanço da meta; o número é a sequência atual de dias.
         <ProgressCard
@@ -47,129 +40,19 @@ export default function Home() {
 
       {erro && <Text style={Global.erro}>{erro}</Text>}
 
-      <Text style={styles.quote}>Pequenas escolhas diárias</Text>
+      <PrimaryButton
+        titulo={registroDeHoje ? "Dia de hoje registrado" : "Registrar progresso"}
+        icone={registroDeHoje ? "checkmark-circle" : "add-circle"}
+        onPress={() => router.push("/registrar")}
+      />
 
-      <Text style={styles.quote}>transformam destinos.</Text>
-
-      <TouchableOpacity style={styles.button} onPress={() => router.push("/registrar")}>
-        <View style={styles.plusCircle}>
-          <Ionicons name="add" size={26} color="#FFF" />
-        </View>
-
-        <Text style={styles.buttonText}>Registrar Progresso</Text>
-
-        <Ionicons name="chevron-forward" size={24} color="#FFF" />
-      </TouchableOpacity>
-
-      <View style={styles.focusCard}>
-        <Text style={styles.focusTitle}>FOCO DE HOJE</Text>
-
-        <Text style={styles.focusText}>Escolhas melhores,</Text>
-
-        <Text style={styles.focusText}>mente mais forte.</Text>
-      </View>
-      </ScrollView>
-    </SafeAreaView>
+      <Text style={styles.espaco} />
+      <FocusCard vicioNome={usuario.vicioNome} hoje={registroDeHoje ? registroDeHoje.metaCumprida : null} />
+      <MotivationCard />
+    </Tela>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: Colors.background,
-    padding: 24,
-  },
-
-  logo: {
-    width: 50,
-    height: 50,
-    alignSelf: "center",
-    marginTop: 10,
-    marginBottom: 0,
-  },
-
-  subtitle: {
-    color: Colors.textSecondary,
-    textAlign: "center",
-    fontSize: 24,
-    marginTop: 10,
-  },
-
-  highlight: {
-    color: Colors.primary,
-    fontSize: 34,
-    textAlign: "center",
-    fontWeight: "bold",
-    marginBottom: 0,
-  },
-
-
-
-
-
-  quote: {
-    color: Colors.textSecondary,
-    textAlign: "center",
-    fontSize: 18,
-    marginTop: 13,
-  },
-
-  buttonText: {
-    color: "#FFF",
-    fontWeight: "bold",
-    fontSize: 18,
-  },
-
-  focusCard: {
-    marginTop: 25,
-    backgroundColor: "#12061F",
-    borderRadius: 25,
-    padding: 25,
-
-    shadowColor: "#7C3AED",
-    shadowOpacity: 0.4,
-    shadowRadius: 15,
-
-    elevation: 8,
-  },
-
-  focusTitle: {
-    color: Colors.primary,
-    marginBottom: 15,
-    fontWeight: "600",
-  },
-
-  focusText: {
-    color: Colors.text,
-    fontSize: 18,
-  },
-  plusCircle: {
-    width: 45,
-    height: 45,
-    borderRadius: 25,
-    backgroundColor: "rgba(255,255,255,0.2)",
-    justifyContent: "center",
-    alignItems: "center",
-  },
-
-  button: {
-    backgroundColor: "#8B5CF6",
-
-    marginTop: 40,
-
-    paddingVertical: 20,
-    paddingHorizontal: 24,
-
-    borderRadius: 25,
-
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-
-    shadowColor: "#A855F7",
-    shadowOpacity: 0.8,
-    shadowRadius: 20,
-
-    elevation: 15,
-  },
+  espaco: { height: 10 },
 });

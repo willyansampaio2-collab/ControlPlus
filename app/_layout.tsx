@@ -15,6 +15,7 @@ export default function Layout() {
         }}
       >
         <Stack.Screen name="registrar" options={{ presentation: "modal" }} />
+        <Stack.Screen name="editar-perfil" options={{ presentation: "modal" }} />
       </Stack>
     </AuthProvider>
   );

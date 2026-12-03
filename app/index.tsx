@@ -1,37 +1,20 @@
 import { Redirect, router } from "expo-router";
-import { Image, StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import Header from "../src/components/Header";
+import PrimaryButton from "../src/components/PrimaryButton";
+import Tela from "../src/components/Tela";
 import { useAuth } from "../src/context/AuthContext";
-import { Global } from "../src/styles/global";
 
 // Tela de boas-vindas. Com sessão ativa, vai direto para a Home.
 export default function Inicio() {
-  const { sessao } = useAuth();
+  const { sessao, carregandoSessao } = useAuth();
   if (sessao) return <Redirect href="/home" />;
+  if (carregandoSessao) return <Tela centralizado>{null}</Tela>;
 
   return (
-    <View style={[Global.tela, Global.centro]}>
-      <Image source={require("../assets/images/logo.png")} style={styles.logo} />
-
-      <Text style={Global.titulo}>Control+</Text>
-
-      <Text style={Global.subtitulo}>Você no controle dos seus hábitos.</Text>
-
-      <TouchableOpacity style={Global.botao} onPress={() => router.push("/login")}>
-        <Text style={Global.textoBotao}>Entrar</Text>
-      </TouchableOpacity>
-
-      <TouchableOpacity style={Global.botaoSecundario} onPress={() => router.push("/register")}>
-        <Text style={Global.textoBotao}>Criar Conta</Text>
-      </TouchableOpacity>
-    </View>
+    <Tela centralizado>
+      <Header logo titulo="Control+" subtitulo="Você no controle dos seus hábitos, um dia de cada vez." />
+      <PrimaryButton titulo="Entrar" icone="log-in-outline" onPress={() => router.push("/login")} />
+      <PrimaryButton titulo="Criar conta" variante="contorno" onPress={() => router.push("/register")} />
+    </Tela>
   );
 }
-
-const styles = StyleSheet.create({
-  logo: {
-    width: 90,
-    height: 90,
-    alignSelf: "center",
-    marginBottom: 16,
-  },
-});
