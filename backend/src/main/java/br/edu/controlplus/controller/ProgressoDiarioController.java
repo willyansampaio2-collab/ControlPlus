@@ -2,7 +2,10 @@ package br.edu.controlplus.controller;
 
 import br.edu.controlplus.dto.*;
 import br.edu.controlplus.service.ProgressoDiarioService;
+import br.edu.controlplus.seguranca.AcessoUsuario;
 import jakarta.validation.Valid;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
@@ -10,6 +13,7 @@ import java.net.URI;
 import java.util.List;
 
 // Controller cuida do HTTP; as regras e transações ficam no Service.
+// Toda rota confere se o usuário da URL é o dono do token (403 se não for).
 @RestController
 @RequestMapping("/usuarios/{usuarioId}/progressos")
 public class ProgressoDiarioController {
@@ -17,23 +21,27 @@ public class ProgressoDiarioController {
     public ProgressoDiarioController(ProgressoDiarioService service) { this.service = service; }
 
     @GetMapping
-    public List<ProgressoDiarioResponse> listar(@PathVariable Long usuarioId) {
+    public List<ProgressoDiarioResponse> listar(@AuthenticationPrincipal Jwt token, @PathVariable Long usuarioId) {
+        AcessoUsuario.exigirDono(token, usuarioId);
         return service.listar(usuarioId);
     }
 
     @GetMapping("/resumo")
-    public ResumoProgressoResponse resumir(@PathVariable Long usuarioId) {
+    public ResumoProgressoResponse resumir(@AuthenticationPrincipal Jwt token, @PathVariable Long usuarioId) {
+        AcessoUsuario.exigirDono(token, usuarioId);
         return service.resumir(usuarioId);
     }
 
     @GetMapping("/{id}")
-    public ProgressoDiarioResponse buscar(@PathVariable Long usuarioId, @PathVariable Long id) {
+    public ProgressoDiarioResponse buscar(@AuthenticationPrincipal Jwt token, @PathVariable Long usuarioId, @PathVariable Long id) {
+        AcessoUsuario.exigirDono(token, usuarioId);
         return service.buscar(usuarioId, id);
     }
 
     @PostMapping
-    public ResponseEntity<ProgressoDiarioResponse> criar(@PathVariable Long usuarioId,
+    public ResponseEntity<ProgressoDiarioResponse> criar(@AuthenticationPrincipal Jwt token, @PathVariable Long usuarioId,
             @Valid @RequestBody ProgressoDiarioRequest dados) {
+        AcessoUsuario.exigirDono(token, usuarioId);
         ProgressoDiarioResponse resposta = service.criar(usuarioId, dados);
         URI local = ServletUriComponentsBuilder.fromCurrentRequest().path("/{id}")
             .buildAndExpand(resposta.id()).toUri();
@@ -41,13 +49,15 @@ public class ProgressoDiarioController {
     }
 
     @PutMapping("/{id}")
-    public ProgressoDiarioResponse atualizar(@PathVariable Long usuarioId, @PathVariable Long id,
+    public ProgressoDiarioResponse atualizar(@AuthenticationPrincipal Jwt token, @PathVariable Long usuarioId, @PathVariable Long id,
             @Valid @RequestBody ProgressoDiarioRequest dados) {
+        AcessoUsuario.exigirDono(token, usuarioId);
         return service.atualizar(usuarioId, id, dados);
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> excluir(@PathVariable Long usuarioId, @PathVariable Long id) {
+    public ResponseEntity<Void> excluir(@AuthenticationPrincipal Jwt token, @PathVariable Long usuarioId, @PathVariable Long id) {
+        AcessoUsuario.exigirDono(token, usuarioId);
         service.excluir(usuarioId, id);
         return ResponseEntity.noContent().build();
     }
