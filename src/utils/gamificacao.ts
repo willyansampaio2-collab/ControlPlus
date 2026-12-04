@@ -188,15 +188,17 @@ function valorDaRegra(regra: Regra, sequencia: number, total: number, registros:
 
 export { diasEntre };
 
-// Início da sequência atual: o dia seguinte à última recaída (ou o início do
-// acompanhamento, se nunca houve recaída). Usado pelo contador ao vivo.
-export function inicioSemRecaida(registros: Progresso[], dataInicio: string): string {
-  const ultimaRecaida = registros
-    .filter((r) => !r.metaCumprida)
-    .map((r) => r.data)
-    .sort()
-    .pop();
-  if (!ultimaRecaida) return dataInicio;
+// Início do contador "sem recaída" (AAAA-MM-DD, contado a partir da 0h local):
+// - sem nenhum registro: null, o contador fica parado (ainda não há o que contar);
+// - com recaída: o dia seguinte à última recaída;
+// - só dias sem recaída: o dia do primeiro registro. Quem cria a conta e registra
+//   "sem recaída" hoje já vê as horas de hoje, porque não recaiu o dia inteiro.
+// Não usa a data de criação da conta: ela não diz nada sobre o vício.
+export function inicioSemRecaida(registros: Progresso[]): string | null {
+  if (registros.length === 0) return null;
+  const datas = (lista: Progresso[]) => lista.map((r) => r.data).sort();
+  const ultimaRecaida = datas(registros.filter((r) => !r.metaCumprida)).pop();
+  if (!ultimaRecaida) return datas(registros)[0];
   const [a, m, d] = ultimaRecaida.split("-").map(Number);
   const seguinte = new Date(Date.UTC(a, m - 1, d + 1));
   return seguinte.toISOString().slice(0, 10);

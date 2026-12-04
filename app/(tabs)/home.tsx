@@ -61,7 +61,7 @@ export default function Home() {
       {registros && ativo && (
         <Cartao style={styles.contador}>
           <Text style={styles.secao}>Sem {ativo.nome.toLowerCase()} há</Text>
-          <ContadorAoVivo desde={inicioSemRecaida(registros, ativo.dataInicio)} />
+          <ContadorAoVivo desde={inicioSemRecaida(registros)} />
           {resumo?.economia != null ? (
             <Text style={styles.economia}>
               💰 {formatarMoeda(resumo.economia)} <Text style={styles.legenda}>economizados nos dias sem recaída</Text>

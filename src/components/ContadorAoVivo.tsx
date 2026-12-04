@@ -15,15 +15,22 @@ export function partesDoTempo(ms: number) {
 }
 
 // Contador que anda a cada segundo desde o início (AAAA-MM-DD, meia-noite local).
-export default function ContadorAoVivo({ desde }: { desde: string }) {
+// desde = null: ainda não há registro; mostra zeros parados e um convite.
+export default function ContadorAoVivo({ desde }: { desde: string | null }) {
   const [agora, setAgora] = useState(() => Date.now());
   useEffect(() => {
+    if (desde === null) return;
+    setAgora(Date.now());
     const id = setInterval(() => setAgora(Date.now()), 1000);
     return () => clearInterval(id);
-  }, []);
+  }, [desde]);
 
-  const [a, m, d] = desde.split("-").map(Number);
-  const partes = partesDoTempo(agora - new Date(a, m - 1, d).getTime());
+  let inicio = agora;
+  if (desde !== null) {
+    const [a, m, d] = desde.split("-").map(Number);
+    inicio = new Date(a, m - 1, d).getTime();
+  }
+  const partes = partesDoTempo(agora - inicio);
   const blocos = [
     { valor: partes.dias, rotulo: "dias" },
     { valor: partes.horas, rotulo: "horas" },
@@ -32,13 +39,16 @@ export default function ContadorAoVivo({ desde }: { desde: string }) {
   ];
 
   return (
-    <View style={styles.linha} accessibilityLabel={`${partes.dias} dias, ${partes.horas} horas e ${partes.minutos} minutos sem recaída`}>
-      {blocos.map((b) => (
-        <View key={b.rotulo} style={styles.bloco}>
-          <Text style={styles.valor}>{String(b.valor).padStart(2, "0")}</Text>
-          <Text style={styles.rotulo}>{b.rotulo}</Text>
-        </View>
-      ))}
+    <View>
+      <View style={styles.linha} accessibilityLabel={`${partes.dias} dias, ${partes.horas} horas e ${partes.minutos} minutos sem recaída`}>
+        {blocos.map((b) => (
+          <View key={b.rotulo} style={styles.bloco}>
+            <Text style={styles.valor}>{String(b.valor).padStart(2, "0")}</Text>
+            <Text style={styles.rotulo}>{b.rotulo}</Text>
+          </View>
+        ))}
+      </View>
+      {desde === null && <Text style={styles.aviso}>O contador começa no seu primeiro registro.</Text>}
     </View>
   );
 }
@@ -55,5 +65,6 @@ const styles = StyleSheet.create({
     borderColor: "rgba(34, 211, 238, 0.35)",
   },
   valor: { color: Colors.text, fontFamily: Fontes.semi, fontSize: 22, textShadowColor: "rgba(34, 211, 238, 0.7)", textShadowRadius: 10 },
+  aviso: { color: Colors.textSecondary, fontFamily: Fontes.normal, fontSize: 12, marginTop: 8, textAlign: "center" },
   rotulo: { color: Colors.textSecondary, fontFamily: Fontes.normal, fontSize: 11 },
 });
