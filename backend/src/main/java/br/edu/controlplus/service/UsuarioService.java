@@ -52,7 +52,7 @@ public class UsuarioService {
         usuario.setSenhaHash(senhas.encode(dados.senha()));
         Usuario salvo = repository.save(usuario);
         // O vício do cadastro vira o primeiro acompanhamento (o principal).
-        acompanhamentos.definirPrincipal(salvo, dados.vicio(), dados.vicioDescricao(), dados.gastoDiario());
+        acompanhamentos.definirPrincipal(salvo, dados.vicio(), dados.vicioDescricao(), dados.gasto());
         return converter(salvo);
     }
 
@@ -69,7 +69,7 @@ public class UsuarioService {
         usuario.setMetaDias(dados.metaDias());
         definirVicio(usuario, dados.vicio(), dados.vicioDescricao());
         // O vício do perfil é o principal; ele recebe também o gasto diário.
-        acompanhamentos.definirPrincipal(usuario, dados.vicio(), dados.vicioDescricao(), dados.gastoDiario());
+        acompanhamentos.definirPrincipal(usuario, dados.vicio(), dados.vicioDescricao(), dados.gasto());
         return converter(repository.save(usuario));
     }
 
@@ -122,6 +122,8 @@ public class UsuarioService {
         return new UsuarioResponse(usuario.getId(), usuario.getNome(),
             usuario.getEmail(), usuario.getMetaDias(), usuario.getDataInicio(),
             vicio == null ? null : vicio.name(), nomeVicio,
-            principal == null ? null : principal.getGastoDiario());
+            principal == null ? null : principal.getGastoDiario(),
+            principal == null ? null : principal.getGastoValor(),
+            principal == null ? null : principal.getGastoPeriodoDias());
     }
 }

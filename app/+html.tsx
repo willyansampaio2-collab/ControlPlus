@@ -36,11 +36,16 @@ const BASE = process.env.EXPO_BASE_URL ?? "";
 // - touch-action deixa só rolar (sem pinça e sem duplo toque para ampliar);
 // - campos com fonte de 16px: com menos que isso o iPhone amplia a tela ao
 //   tocar no campo e ela continua ampliada depois (o "abre com zoom");
-// - barra de rolagem escondida (a rolagem continua funcionando), como num app.
+// - barra de rolagem escondida (a rolagem continua funcionando), como num app;
+// - sem o contorno branco do navegador no campo em foco (o Campo destaca a
+//   borda em roxo no lugar) e sem o fundo amarelo/azul do preenchimento automático.
 const estiloSemZoom = `
 body{background-color:#05031A;}
 html,body{-webkit-text-size-adjust:100%;text-size-adjust:100%;touch-action:pan-x pan-y;}
 input,textarea,select{font-size:16px !important;}
+input,textarea{outline:none;background-color:transparent;}
+input:-webkit-autofill,input:-webkit-autofill:hover,input:-webkit-autofill:focus{-webkit-text-fill-color:#FFFFFF;caret-color:#FFFFFF;-webkit-box-shadow:0 0 0 1000px transparent inset;transition:background-color 99999s ease-in-out 0s;}
+input:autofill{filter:none;}
 *{scrollbar-width:none;-ms-overflow-style:none;}
 *::-webkit-scrollbar{display:none;width:0;height:0;}
 `;

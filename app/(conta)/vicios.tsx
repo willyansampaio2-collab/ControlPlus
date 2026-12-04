@@ -1,11 +1,11 @@
 import { useState } from "react";
 import { ActivityIndicator, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import CabecalhoTela from "../../src/components/CabecalhoTela";
-import Campo from "../../src/components/Campo";
 import Cartao from "../../src/components/Cartao";
 import Icone from "../../src/components/Icone";
 import PrimaryButton from "../../src/components/PrimaryButton";
 import Tela from "../../src/components/Tela";
+import CampoGasto from "../../src/components/CampoGasto";
 import VicioSelector, { ICONES, VICIOS_PADRAO } from "../../src/components/VicioSelector";
 import { useAuth, useSessao } from "../../src/context/AuthContext";
 import { useVicioAtivo } from "../../src/context/VicioAtivoContext";
@@ -15,10 +15,11 @@ import { Colors } from "../../src/styles/colors";
 import { Fontes } from "../../src/styles/fontes";
 import { Global } from "../../src/styles/global";
 import type { Acompanhamento } from "../../src/types/api";
-import { formatarMoeda, lerMoeda } from "../../src/utils/moeda";
+import { descreverGasto, GastoForm, gastoInicial, lerGasto } from "../../src/utils/gasto";
+import { formatarMoeda } from "../../src/utils/moeda";
 
 // Meus vícios: lista os vícios acompanhados (cada um com sua sequência e economia),
-// adiciona um novo, muda o gasto diário e remove.
+// adiciona um novo, muda o gasto (valor e período) e remove.
 export default function Vicios() {
   const { token, usuario } = useSessao();
   const { atualizarUsuario } = useAuth();
@@ -31,7 +32,7 @@ export default function Vicios() {
 
   const [vicio, setVicio] = useState<string | null>(null);
   const [descricao, setDescricao] = useState("");
-  const [gasto, setGasto] = useState("");
+  const [gasto, setGasto] = useState(gastoInicial(null, 1));
   const [mensagem, setMensagem] = useState("");
   const [enviando, setEnviando] = useState(false);
 
@@ -41,21 +42,21 @@ export default function Vicios() {
   }
 
   async function adicionar() {
-    const gastoDiario = lerMoeda(gasto);
+    const lido = lerGasto(gasto);
     if (!vicio) return setMensagem("Escolha o vício.");
     if (vicio === "OUTRO" && !descricao.trim()) return setMensagem("Descreva o vício escolhido em \"Outro\".");
-    if (Number.isNaN(gastoDiario)) return setMensagem("Gasto diário inválido. Use, por exemplo, 12,50.");
+    if ("erro" in lido) return setMensagem(lido.erro);
     setEnviando(true);
     setMensagem("");
     try {
       const novo = await acompanhamentos.criar(token, usuario.id, {
         vicio,
         descricao: vicio === "OUTRO" ? descricao.trim() : undefined,
-        gastoDiario,
+        ...lido,
       });
       setVicio(null);
       setDescricao("");
-      setGasto("");
+      setGasto(gastoInicial(null, 1));
       escolher(novo.id);
       await recarregar();
     } catch (e) {
@@ -80,6 +81,8 @@ export default function Vicios() {
           vicio: principal.vicio,
           vicioNome: principal.nome,
           gastoDiario: principal.gastoDiario,
+          gastoValor: principal.gastoValor,
+          gastoPeriodoDias: principal.gastoPeriodoDias,
         });
       }
     } catch (e) {
@@ -87,17 +90,19 @@ export default function Vicios() {
     }
   }
 
-  async function salvarGasto(item: Acompanhamento, texto: string) {
-    const gastoDiario = lerMoeda(texto);
-    if (Number.isNaN(gastoDiario)) return setMensagem("Gasto diário inválido. Use, por exemplo, 12,50.");
+  async function salvarGasto(item: Acompanhamento, form: GastoForm) {
+    const lido = lerGasto(form);
+    if ("erro" in lido) return setMensagem(lido.erro);
     setMensagem("");
     try {
-      await acompanhamentos.atualizar(token, usuario.id, item.id, {
+      const atualizado = await acompanhamentos.atualizar(token, usuario.id, item.id, {
         vicio: item.vicio,
         descricao: item.vicio === "OUTRO" ? item.nome : undefined,
-        gastoDiario,
+        ...lido,
       });
-      if (item.principal) atualizarUsuario({ ...usuario, gastoDiario });
+      if (item.principal) {
+        atualizarUsuario({ ...usuario, gastoDiario: atualizado.gastoDiario, gastoValor: atualizado.gastoValor, gastoPeriodoDias: atualizado.gastoPeriodoDias });
+      }
       await recarregar();
     } catch (e) {
       setMensagem(e instanceof Error ? e.message : "Não foi possível salvar.");
@@ -135,7 +140,7 @@ export default function Vicios() {
         onChange={setVicio}
         onDescricao={setDescricao}
       />
-      <Campo icone="cash" value={gasto} onChangeText={setGasto} keyboardType="decimal-pad" placeholder="Quanto gastava por dia? (opcional, R$)" />
+      <CampoGasto valor={gasto} onChange={setGasto} />
       <PrimaryButton titulo="Adicionar" icone="plus" onPress={adicionar} carregando={enviando} />
       {mensagem !== "" && <Text style={Global.erro}>{mensagem}</Text>}
     </Tela>
@@ -147,14 +152,14 @@ type PropsItem = {
   ativo: boolean;
   podeRemover: boolean;
   onRemover: () => void;
-  onGasto: (texto: string) => void;
+  onGasto: (form: GastoForm) => void;
 };
 
 function ItemVicio({ item, ativo, podeRemover, onRemover, onGasto }: PropsItem) {
   // Remover apaga os registros do vício: pede um segundo toque para confirmar.
   const [confirmar, setConfirmar] = useState(false);
   const [editando, setEditando] = useState(false);
-  const [gasto, setGasto] = useState(item.gastoDiario != null ? formatarMoeda(item.gastoDiario).replace("R$ ", "") : "");
+  const [gasto, setGasto] = useState(gastoInicial(item.gastoValor, item.gastoPeriodoDias));
 
   return (
     <Cartao style={[styles.item, ativo && styles.itemAtivo]}>
@@ -169,8 +174,9 @@ function ItemVicio({ item, ativo, podeRemover, onRemover, onGasto }: PropsItem) 
             🔥 {item.resumo.sequenciaAtual} seguidos · {item.resumo.diasCumpridos} no total
             {item.resumo.economia != null ? ` · 💰 ${formatarMoeda(item.resumo.economia)}` : ""}
           </Text>
+          {item.gastoValor != null && <Text style={styles.detalhe}>Gastava {descreverGasto(item.gastoValor, item.gastoPeriodoDias)}</Text>}
         </View>
-        <TouchableOpacity onPress={() => setEditando(!editando)} accessibilityLabel={`Gasto diário de ${item.nome}`} hitSlop={8}>
+        <TouchableOpacity onPress={() => setEditando(!editando)} accessibilityLabel={`Gasto com ${item.nome}`} hitSlop={8}>
           <Icone nome="cash-edit" tamanho={22} cor={Colors.textSecondary} />
         </TouchableOpacity>
         {podeRemover && (
@@ -188,12 +194,11 @@ function ItemVicio({ item, ativo, podeRemover, onRemover, onGasto }: PropsItem) 
         </Text>
       )}
       {editando && (
-        <View style={styles.edicao}>
-          <View style={{ flex: 1 }}>
-            <Campo icone="cash" value={gasto} onChangeText={setGasto} keyboardType="decimal-pad" placeholder="Gasto por dia (R$)" />
-          </View>
+        <View>
+          <CampoGasto valor={gasto} onChange={setGasto} titulo="Quanto você gastava?" />
           <TouchableOpacity style={styles.salvar} onPress={() => onGasto(gasto)} accessibilityLabel="Salvar gasto">
             <Icone nome="check" tamanho={22} cor={Colors.text} />
+            <Text style={styles.textoSalvar}>Salvar gasto</Text>
           </TouchableOpacity>
         </View>
       )}
@@ -210,13 +215,14 @@ const styles = StyleSheet.create({
   detalhe: { color: Colors.textSecondary, fontFamily: Fontes.normal, fontSize: 12, marginTop: 2 },
   aviso: { color: Colors.error, fontFamily: Fontes.normal, fontSize: 12 },
   link: { color: Colors.accent, fontFamily: Fontes.media },
-  edicao: { flexDirection: "row", alignItems: "flex-start", gap: 8 },
   salvar: {
-    width: 56,
-    height: 56,
+    flexDirection: "row",
+    gap: 6,
+    height: 48,
     borderRadius: 16,
     alignItems: "center",
     justifyContent: "center",
     backgroundColor: Colors.primary,
   },
+  textoSalvar: { color: Colors.text, fontFamily: Fontes.semi, fontSize: 14 },
 });

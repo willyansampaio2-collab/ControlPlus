@@ -13,10 +13,16 @@ public record UsuarioRequest(
     @NotNull(message = "Escolha o vício que quer acompanhar") Vicio vicio,
     @Size(max = 60, message = "A descrição deve ter até 60 caracteres") String vicioDescricao,
     @PositiveOrZero(message = "O gasto diário não pode ser negativo")
-    @Digits(integer = 8, fraction = 2, message = "Gasto diário inválido") BigDecimal gastoDiario
+    @Digits(integer = 8, fraction = 2, message = "Gasto diário inválido") BigDecimal gastoDiario,
+    @PositiveOrZero(message = "O gasto não pode ser negativo")
+    @Digits(integer = 8, fraction = 2, message = "Gasto inválido") BigDecimal gastoValor,
+    @Min(value = 1, message = "O período do gasto deve ser de 1 a 365 dias")
+    @Max(value = 365, message = "O período do gasto deve ser de 1 a 365 dias") Integer gastoPeriodoDias
 ) {
+    public Gasto gasto() { return Gasto.de(gastoValor, gastoPeriodoDias, gastoDiario); }
+
     // gastoDiario é opcional: o formato antigo continua válido.
     public UsuarioRequest(String nome, String email, Integer metaDias, Vicio vicio, String vicioDescricao) {
-        this(nome, email, metaDias, vicio, vicioDescricao, null);
+        this(nome, email, metaDias, vicio, vicioDescricao, null, null, null);
     }
 }
