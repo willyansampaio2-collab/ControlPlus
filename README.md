@@ -44,6 +44,10 @@ Calculados no app a partir dos registros diários (`src/utils/gamificacao.ts`), 
 dia sem recaída +10, recaída registrada +2, conquista desbloqueada +50, meta concluída +100.
 Conquistas: primeiro registro, 3/7/14/30 dias seguidos e 10 dias sem recaída no total.
 
+## Skills do Claude Code
+
+A pasta `.claude/skills/` guarda cinco Skills com as regras do projeto para o Claude Code: arquitetura mobile, mascote animado, personagem 3D, gamificação ética e UI/UX neon. Elas são só instruções (não instalam bibliotecas) e são carregadas quando uma sessão do Claude Code abre o repositório.
+
 ## Integrantes
 
 - Integrante 1 — Integração e Arquitetura
