@@ -4,6 +4,7 @@ import { useVicioAtivo } from "../context/VicioAtivoContext";
 import { acompanhamentos, progressos } from "../services/controlplus";
 import { calcularGamificacao } from "../utils/gamificacao";
 import { hojeIso } from "../utils/datas";
+import { escolherAtivo } from "../utils/vicioAtivo";
 import { useCarregar } from "./useCarregar";
 
 // Dados de progresso usados por quase todas as telas. Com vários vícios:
@@ -18,7 +19,7 @@ export function useProgresso() {
     Promise.all([acompanhamentos.listar(token, usuario.id), progressos.listar(token, usuario.id)]),
   );
   const [vicios, todosRegistros] = dados ?? [null, null];
-  const ativo = vicios ? (vicios.find((v) => v.id === ativoId) ?? vicios.find((v) => v.principal) ?? vicios[0] ?? null) : null;
+  const ativo = escolherAtivo(vicios, ativoId);
   const registros = useMemo(
     () => (todosRegistros && ativo ? todosRegistros.filter((r) => r.acompanhamentoId === ativo.id) : null),
     [todosRegistros, ativo],
