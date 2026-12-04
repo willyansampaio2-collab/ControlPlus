@@ -79,6 +79,8 @@ export default function Stats() {
             <Metrica emoji="⚡" valor={gamificacao.pontos} rotulo={`XP · nível ${gamificacao.nivel.numero}`} />
             <Metrica emoji="⭐" valor={conquistas} rotulo="conquistas" />
           </View>
+          {/* XP, nível e conquistas são da conta: somam todos os vícios. */}
+          {(vicios?.length ?? 0) > 1 && <Text style={[styles.nomeVicio, { marginTop: 0 }]}>XP e conquistas somam todos os seus vícios.</Text>}
           <View style={styles.grade}>
             <Metrica icone="calendar-check" cor={Colors.accent} valor={dados.diasLivres} rotulo="dias livres" />
             <Metrica icone="check-circle" cor={Colors.success} valor={`${Math.round(resumo.percentualMeta)}%`} rotulo="de meta" />

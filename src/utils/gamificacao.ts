@@ -85,6 +85,7 @@ export type Evento = {
   data: string; // AAAA-MM-DD
   pontos: number;
   emoji?: string | null; // humor do dia, nos eventos de registro
+  acompanhamentoId?: number; // vício do registro (só em progresso/recaída)
 };
 
 export type Gamificacao = {
@@ -135,6 +136,7 @@ export function calcularGamificacao(registros: Progresso[], metaDias: number, no
       data: r.data,
       pontos: r.metaCumprida ? PONTOS.diaSemRecaida : PONTOS.recaidaRegistrada,
       emoji: emojiDoHumor(r.humor),
+      acompanhamentoId: r.acompanhamentoId,
     });
 
     const melhorAgora = Math.max(...[...grupos.values()].map((x) => x.sequencia));
