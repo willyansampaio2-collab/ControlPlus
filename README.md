@@ -18,13 +18,15 @@ O projeto usa a API Java com PostgreSQL como back-end. O Firebase, citado em ver
 app/              telas (rotas do Expo Router); app/(tabs) são as abas e app/(conta) as telas da conta, ambas só com login
 src/components/   componentes visuais do tema neon (Tela, Campo, Cartao, PrimaryButton, AnelProgresso, GraficoLinha, Chips, BarraAbas...)
 src/context/      sessão do usuário (AuthContext)
-src/hooks/        useCarregar (busca dados ao abrir a tela) e useProgresso (resumo, registros, pontos)
+src/hooks/        useCarregar (busca dados ao abrir a tela), useProgresso (resumo, registros, pontos) e useReduzirMovimento
+src/mascote/      Companheiro ControlPlus: estados, mensagens, poses e personagem animado
 src/services/     comunicação com a API (único lugar que usa fetch)
 src/types/        tipos dos dados da API
 src/utils/        validação, datas, calendário, pontos/conquistas (gamificacao) e estatísticas por período
 src/styles/       cores, degradês, fonte Poppins e estilos de texto
 src/__tests__/    testes do app (Jest)
-assets/images/    imagens e ícones do app
+assets/images/    imagens e ícones do app (poses do mascote em assets/images/mascote)
+docs/             documentação técnica (ex.: companheiro-controlplus.md)
 public/           arquivos do PWA (manifesto, ícones, service worker)
 backend/          API Spring Boot (ver backend/README.md)
 ```
@@ -43,6 +45,12 @@ na API, os testes do Maven e um teste de fumaça com PostgreSQL de verdade (`bac
 Calculados no app a partir dos registros diários (`src/utils/gamificacao.ts`), sem tabela no banco:
 dia sem recaída +10, recaída registrada +2, conquista desbloqueada +50, meta concluída +100.
 Conquistas: primeiro registro, 3/7/14/30 dias seguidos e 10 dias sem recaída no total.
+
+## Companheiro ControlPlus
+
+Robô C+ que comemora quando o usuário registra um dia sem recaída e acolhe quando registra uma recaída,
+sempre depois de a API confirmar o registro. Usa imagens renderizadas com animação em `Animated`
+(não é um modelo 3D) e respeita "reduzir movimento". Detalhes em [docs/companheiro-controlplus.md](docs/companheiro-controlplus.md).
 
 ## Skills do Claude Code
 

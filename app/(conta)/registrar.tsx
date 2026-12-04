@@ -1,10 +1,11 @@
 import { router } from "expo-router";
-import { useState } from "react";
+import { useReducer, useState } from "react";
 import { StyleSheet, Text, TextInput, TouchableOpacity, View } from "react-native";
 import CabecalhoTela from "../../src/components/CabecalhoTela";
 import Icone, { NomeIcone } from "../../src/components/Icone";
-import ModalRecompensa, { Recompensa } from "../../src/components/ModalRecompensa";
 import PrimaryButton from "../../src/components/PrimaryButton";
+import ProgressMascotModal from "../../src/components/ProgressMascotModal";
+import ResumoRecompensa, { Recompensa } from "../../src/components/ResumoRecompensa";
 import Tela from "../../src/components/Tela";
 import { useSessao } from "../../src/context/AuthContext";
 import { useCarregar } from "../../src/hooks/useCarregar";
@@ -18,16 +19,19 @@ import { Global } from "../../src/styles/global";
 import { formatarData, hojeIso } from "../../src/utils/datas";
 import { calcularGamificacao, nivelDoXp, PONTOS } from "../../src/utils/gamificacao";
 import { HUMORES } from "../../src/utils/humor";
+import { REACAO_INICIAL, reduzirReacao } from "../../src/mascote/reacao";
 
 // Registro do dia de hoje: "consegui" (meta cumprida) ou "tive uma recaída".
 export default function Registrar() {
   const { token, usuario } = useSessao();
-  const { gamificacao, ativo, vicios, todosRegistros } = useProgresso();
+  const { gamificacao, ativo, vicios, todosRegistros, registros, resumo } = useProgresso();
   const catalogoGatilhos = useCarregar(gatilhos.listar);
   const [metaCumprida, setMetaCumprida] = useState<boolean | null>(null);
   const [humor, setHumor] = useState<Humor | null>(null);
   const [gatilho, setGatilho] = useState<string | null>(null);
   const [recompensa, setRecompensa] = useState<Recompensa | null>(null);
+  // Reação do Companheiro ControlPlus: só muda depois que a API confirma o registro.
+  const [reacao, despacharReacao] = useReducer(reduzirReacao, REACAO_INICIAL);
   const [observacoes, setObservacoes] = useState("");
   const [mensagem, setMensagem] = useState("");
   const [enviando, setEnviando] = useState(false);
@@ -55,12 +59,26 @@ export default function Registrar() {
       const depois = todosRegistros
         ? calcularGamificacao([...todosRegistros, salvo], usuario.metaDias).pontos
         : antes + (metaCumprida ? PONTOS.diaSemRecaida : PONTOS.recaidaRegistrada);
-      setRecompensa({
-        xp: depois - antes,
-        conquistas: salvo.novasConquistas ?? [],
-        nivel: nivelDoXp(depois),
-        subiuDeNivel: nivelDoXp(depois).numero > nivelDoXp(antes).numero,
-        cumpriu: metaCumprida,
+      const conquistas = salvo.novasConquistas ?? [];
+      const subiuDeNivel = nivelDoXp(depois).numero > nivelDoXp(antes).numero;
+      setRecompensa({ xp: depois - antes, conquistas, nivel: nivelDoXp(depois), subiuDeNivel, cumpriu: metaCumprida });
+      // A partir daqui o registro está salvo: o mascote reage com dados que o app já tem
+      // (resposta da API + histórico carregado). Nada novo é gravado por causa dele.
+      despacharReacao({
+        tipo: "registroConfirmado",
+        evento: {
+          tipo: metaCumprida ? "progress" : "relapse",
+          contexto: {
+            progressoId: salvo.id,
+            primeiroRegistro: todosRegistros ? todosRegistros.length === 0 : undefined,
+            sequencia: registros ? calcularGamificacao([...registros, salvo], usuario.metaDias).sequenciaAtual : undefined,
+            sequenciaAnterior: resumo?.sequenciaAtual,
+            subiuDeNivel,
+            concluiuMeta: conquistas.some((c) => c.codigo === "META_CONCLUIDA"),
+            novasConquistas: conquistas.length,
+            humor,
+          },
+        },
       });
     } catch (e) {
       setMensagem(
@@ -140,7 +158,20 @@ export default function Registrar() {
 
       <PrimaryButton titulo="Salvar" seta onPress={salvar} carregando={enviando} />
       {mensagem !== "" && <Text style={Global.erro}>{mensagem}</Text>}
-      <ModalRecompensa recompensa={recompensa} onFechar={() => router.back()} />
+      {reacao.evento && (
+        <ProgressMascotModal
+          type={reacao.evento.tipo}
+          context={reacao.evento.contexto}
+          celebrate={!!recompensa && (recompensa.cumpriu || recompensa.conquistas.length > 0 || recompensa.subiuDeNivel)}
+          onClose={() => {
+            // Volta ao neutro e sai da tela de registro (mesmo destino de antes).
+            despacharReacao({ tipo: "fechar" });
+            router.back();
+          }}
+        >
+          {recompensa && <ResumoRecompensa recompensa={recompensa} />}
+        </ProgressMascotModal>
+      )}
     </Tela>
   );
 }
