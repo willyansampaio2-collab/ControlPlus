@@ -5,7 +5,7 @@ import { chaveVicioAtivo, escolherAtivo, eventosDoVicio, lerIdGuardado } from ".
 const resumo = { usuarioId: 1, totalRegistros: 0, diasCumpridos: 0, sequenciaAtual: 0, melhorSequencia: 0, metaDias: 30,
   percentualMeta: 0, metaAtingida: false, economia: null, acompanhamentoId: null };
 const vicio = (id: number, principal = false): Acompanhamento => ({
-  id, vicio: "CIGARRO", nome: `Vício ${id}`, gastoDiario: null, dataInicio: "2026-11-01", principal, resumo,
+  id, vicio: "CIGARRO", nome: `Vício ${id}`, gastoDiario: null, gastoValor: null, gastoPeriodoDias: 1, dataInicio: "2026-11-01", principal, resumo,
 });
 let n = 0;
 const dia = (data: string, acompanhamentoId: number): Progresso => ({

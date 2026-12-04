@@ -2,6 +2,7 @@ import { router } from "expo-router";
 import { useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import Campo from "../src/components/Campo";
+import CampoGasto from "../src/components/CampoGasto";
 import Logo from "../src/components/Logo";
 import PrimaryButton from "../src/components/PrimaryButton";
 import Tela from "../src/components/Tela";
@@ -13,7 +14,7 @@ import { vicios } from "../src/services/controlplus";
 import { Colors } from "../src/styles/colors";
 import { Fontes } from "../src/styles/fontes";
 import { Global } from "../src/styles/global";
-import { lerMoeda } from "../src/utils/moeda";
+import { gastoInicial, lerGasto } from "../src/utils/gasto";
 import { validarCadastro } from "../src/utils/validacao";
 
 export default function RegisterScreen() {
@@ -26,15 +27,15 @@ export default function RegisterScreen() {
   const [metaDias, setMetaDias] = useState("30");
   const [vicio, setVicio] = useState<string | null>(null);
   const [vicioDescricao, setVicioDescricao] = useState("");
-  const [gasto, setGasto] = useState("");
+  const [gasto, setGasto] = useState(gastoInicial(null, 1));
   const [mensagem, setMensagem] = useState("");
   const [enviando, setEnviando] = useState(false);
 
   async function enviar() {
     const erro = validarCadastro({ nome, email, senha, confirmarSenha, metaDias, vicio, vicioDescricao });
-    const gastoDiario = lerMoeda(gasto);
-    if (erro || !vicio || Number.isNaN(gastoDiario)) {
-      setMensagem(erro ?? (Number.isNaN(gastoDiario) ? "Gasto diário inválido. Use, por exemplo, 12,50." : ""));
+    const lido = lerGasto(gasto);
+    if (erro || !vicio || "erro" in lido) {
+      setMensagem(erro ?? ("erro" in lido ? lido.erro : ""));
       return;
     }
 
@@ -48,7 +49,7 @@ export default function RegisterScreen() {
         metaDias: Number(metaDias),
         vicio,
         vicioDescricao: vicio === "OUTRO" ? vicioDescricao.trim() : undefined,
-        gastoDiario,
+        ...lido,
       });
       router.replace("/home");
     } catch (e) {
@@ -98,14 +99,7 @@ export default function RegisterScreen() {
         keyboardType="number-pad"
         accessibilityLabel="Meta em dias sem o vício"
       />
-      <Campo
-        icone="cash"
-        placeholder="Quanto gastava por dia? (opcional, R$)"
-        value={gasto}
-        onChangeText={setGasto}
-        keyboardType="decimal-pad"
-        accessibilityLabel="Quanto gastava por dia com o vício, em reais"
-      />
+      <CampoGasto valor={gasto} onChange={setGasto} />
 
       <PrimaryButton titulo="Cadastrar" seta onPress={enviar} carregando={enviando} />
       {mensagem !== "" && <Text style={Global.erro}>{mensagem}</Text>}

@@ -16,6 +16,7 @@ import { Global } from "../../src/styles/global";
 import { resumirPeriodo } from "../../src/utils/estatisticas";
 import { contarGatilhos } from "../../src/utils/gamificacao";
 import { HUMORES } from "../../src/utils/humor";
+import { descreverGasto, economiaNaUnidade, projecao } from "../../src/utils/gasto";
 import { formatarMoeda } from "../../src/utils/moeda";
 
 type Periodo = "7" | "30" | "90";
@@ -88,6 +89,7 @@ export default function Stats() {
           {resumo.economia != null && (
             <Metrica emoji="💰" valor={formatarMoeda(resumo.economia)} rotulo="economizados nos dias sem recaída" />
           )}
+          {ativo?.gastoValor != null && resumo.economia != null && <CartaoGasto valor={ativo.gastoValor} dias={ativo.gastoPeriodoDias} economia={resumo.economia} />}
 
           <Cartao>
             <Text style={styles.secao}>Seus gatilhos</Text>
@@ -135,6 +137,32 @@ export default function Stats() {
         </>
       )}
     </Tela>
+  );
+}
+
+// Gasto informado (ex.: R$ 120 por semana), a economia na mesma unidade e quanto
+// esse gasto representa por semana, mês e ano, para dar noção do que se deixa de gastar.
+function CartaoGasto({ valor, dias, economia }: { valor: number; dias: number; economia: number }) {
+  const p = projecao(valor, dias);
+  return (
+    <Cartao>
+      <Text style={styles.secao}>Seu gasto com o vício</Text>
+      <Text style={styles.comparado}>
+        Você gastava {descreverGasto(valor, dias)}. Até agora economizou o equivalente a {economiaNaUnidade(economia, valor, dias)}.
+      </Text>
+      <View style={[styles.grade, { marginTop: 12 }]}>
+        {[
+          { rotulo: "por semana", valor: p.semana },
+          { rotulo: "por mês", valor: p.mes },
+          { rotulo: "por ano", valor: p.ano },
+        ].map((item) => (
+          <View key={item.rotulo} style={{ flex: 1, alignItems: "center" }}>
+            <Text style={[styles.valor, { fontSize: 15 }]}>{formatarMoeda(item.valor)}</Text>
+            <Text style={styles.rotulo}>{item.rotulo}</Text>
+          </View>
+        ))}
+      </View>
+    </Cartao>
   );
 }
 

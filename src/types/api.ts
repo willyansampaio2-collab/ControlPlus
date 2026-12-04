@@ -9,7 +9,9 @@ export type Usuario = {
   dataInicio: string; // AAAA-MM-DD
   vicio: string | null; // código do catálogo, ex.: "CIGARRO" (nulo em contas antigas)
   vicioNome: string | null; // texto para exibir
-  gastoDiario: number | null; // quanto gastava por dia com o vício (R$)
+  gastoDiario: number | null; // média por dia (R$), calculada pela API
+  gastoValor?: number | null; // quanto gastava a cada gastoPeriodoDias dias (R$)
+  gastoPeriodoDias?: number | null;
 };
 
 // Item de GET /vicios.
@@ -46,7 +48,8 @@ export type DadosPerfil = {
   metaDias: number;
   vicio: string;
   vicioDescricao?: string; // obrigatória quando vicio = "OUTRO"
-  gastoDiario?: number | null;
+  gastoValor?: number | null; // gasto a cada gastoPeriodoDias dias (R$)
+  gastoPeriodoDias?: number;
 };
 
 export type CadastroUsuario = DadosPerfil & { senha: string };
@@ -56,13 +59,15 @@ export type Acompanhamento = {
   id: number;
   vicio: string;
   nome: string;
-  gastoDiario: number | null;
+  gastoDiario: number | null; // média por dia
+  gastoValor: number | null; // ex.: 120 ...
+  gastoPeriodoDias: number; // ... a cada 7 dias
   dataInicio: string;
   principal: boolean;
   resumo: ResumoProgresso;
 };
 
-export type NovoAcompanhamento = { vicio: string; descricao?: string; gastoDiario?: number | null };
+export type NovoAcompanhamento = { vicio: string; descricao?: string; gastoValor?: number | null; gastoPeriodoDias?: number };
 
 export type Progresso = {
   id: number;
@@ -94,6 +99,6 @@ export type ResumoProgresso = {
   metaDias: number;
   percentualMeta: number;
   metaAtingida: boolean;
-  economia: number | null; // gastoDiario x dias sem recaída
+  economia: number | null; // gastoValor x dias sem recaída / gastoPeriodoDias
   acompanhamentoId: number | null;
 };

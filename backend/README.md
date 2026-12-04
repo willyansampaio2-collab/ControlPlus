@@ -38,7 +38,7 @@ O registro aceita também `humor` (OTIMO, BEM, NEUTRO, MAL, PESSIMO) e, em dia d
 
 ## Vários vícios e conquistas (migração V4)
 
-- `/usuarios/{usuarioId}/acompanhamentos` (GET, POST, PUT, DELETE): os vícios acompanhados, cada um com início, gasto diário e resumo próprios. O mais antigo é o principal, o mesmo vício do perfil.
+- `/usuarios/{usuarioId}/acompanhamentos` (GET, POST, PUT, DELETE): os vícios acompanhados, cada um com início, gasto e resumo próprios. O gasto é `gastoValor` a cada `gastoPeriodoDias` dias (ex.: 120 a cada 7 = R$ 120 por semana; V5), e a economia é valor × dias sem recaída ÷ período. O campo antigo `gastoDiario` ainda é aceito (vale como período de 1 dia) e volta na resposta como a média por dia. O mais antigo é o principal, o mesmo vício do perfil.
 - `acompanhamentoId` no registro diário escolhe o vício; sem ele, vale o principal. `?acompanhamento={id}` filtra a lista e o resumo.
 - `GET /usuarios/{usuarioId}/conquistas`: catálogo de conquistas com o progresso do usuário. Ao registrar um dia, as que passam a valer são salvas no banco e voltam em `novasConquistas`.
 - A V4 cria um acompanhamento para cada usuário existente com o vício que ele já tinha e move os registros para ele.

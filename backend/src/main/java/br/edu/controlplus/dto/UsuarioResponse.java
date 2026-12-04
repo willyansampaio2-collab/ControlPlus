@@ -8,4 +8,5 @@ import java.time.LocalDate;
 // Ambos podem ser nulos para usuários criados antes do seletor de vícios.
 public record UsuarioResponse(Long id, String nome, String email,
                               Integer metaDias, LocalDate dataInicio,
-                              String vicio, String vicioNome, BigDecimal gastoDiario) { }
+                              String vicio, String vicioNome, BigDecimal gastoDiario,
+                              BigDecimal gastoValor, Integer gastoPeriodoDias) { }

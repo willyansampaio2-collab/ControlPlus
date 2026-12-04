@@ -43,7 +43,7 @@ public class AcompanhamentoService {
         String descricao = descricao(dados);
         exigirInedito(usuarioId, dados.vicio(), descricao, null);
         Acompanhamento novo = repository.saveAndFlush(
-            new Acompanhamento(usuario, dados.vicio(), descricao, dados.gastoDiario(), LocalDate.now()));
+            new Acompanhamento(usuario, dados.vicio(), descricao, dados.gasto(), LocalDate.now()));
         return converter(novo, false);
     }
 
@@ -52,7 +52,7 @@ public class AcompanhamentoService {
         Usuario usuario = usuario(usuarioId);
         Acompanhamento acompanhamento = encontrar(usuarioId, id);
         Acompanhamento principal = principal(usuario);
-        aplicar(acompanhamento, dados.vicio(), dados.descricao(), dados.gastoDiario());
+        aplicar(acompanhamento, dados.vicio(), dados.descricao(), dados.gasto());
         boolean ehPrincipal = principal.getId().equals(id);
         if (ehPrincipal) espelharNoUsuario(usuario, acompanhamento);
         return converter(repository.saveAndFlush(acompanhamento), ehPrincipal);
@@ -82,7 +82,7 @@ public class AcompanhamentoService {
         Vicio vicio = usuario.getVicio() == null ? Vicio.OUTRO : usuario.getVicio();
         String descricao = vicio != Vicio.OUTRO ? null
             : usuario.getVicioDescricao() != null ? usuario.getVicioDescricao() : "Meu hábito";
-        return repository.saveAndFlush(new Acompanhamento(usuario, vicio, descricao, null, usuario.getDataInicio()));
+        return repository.saveAndFlush(new Acompanhamento(usuario, vicio, descricao, Gasto.NENHUM, usuario.getDataInicio()));
     }
 
     // Vício escolhido no registro; sem id, o principal.
@@ -93,9 +93,9 @@ public class AcompanhamentoService {
 
     // Usado pelo cadastro e pela edição do perfil: o vício do perfil é o principal.
     @Transactional
-    public Acompanhamento definirPrincipal(Usuario usuario, Vicio vicio, String descricao, BigDecimal gastoDiario) {
+    public Acompanhamento definirPrincipal(Usuario usuario, Vicio vicio, String descricao, Gasto gasto) {
         Acompanhamento principal = principal(usuario);
-        aplicar(principal, vicio, descricao, gastoDiario);
+        aplicar(principal, vicio, descricao, gasto);
         return repository.saveAndFlush(principal);
     }
 
@@ -111,8 +111,7 @@ public class AcompanhamentoService {
         BigDecimal percentual = BigDecimal.valueOf(h.cumpridos()).multiply(BigDecimal.valueOf(100))
             .divide(BigDecimal.valueOf(usuario.getMetaDias()), 2, RoundingMode.HALF_UP)
             .min(new BigDecimal("100.00"));
-        BigDecimal economia = acompanhamento.getGastoDiario() == null ? null
-            : acompanhamento.getGastoDiario().multiply(BigDecimal.valueOf(h.cumpridos())).setScale(2, RoundingMode.HALF_UP);
+        BigDecimal economia = acompanhamento.economia(h.cumpridos());
         return new ResumoProgressoResponse(usuario.getId(), h.registros(), h.cumpridos(), h.sequenciaAtual(),
             h.melhorSequencia(), usuario.getMetaDias(), percentual, h.cumpridos() >= usuario.getMetaDias(),
             economia, acompanhamento.getId());
@@ -124,12 +123,12 @@ public class AcompanhamentoService {
             new ResponseStatusException(HttpStatus.NOT_FOUND, "Vício não encontrado para este usuário"));
     }
 
-    private void aplicar(Acompanhamento acompanhamento, Vicio vicio, String descricaoBruta, BigDecimal gastoDiario) {
-        String descricao = descricao(new AcompanhamentoRequest(vicio, descricaoBruta, gastoDiario));
+    private void aplicar(Acompanhamento acompanhamento, Vicio vicio, String descricaoBruta, Gasto gasto) {
+        String descricao = descricao(new AcompanhamentoRequest(vicio, descricaoBruta, null));
         exigirInedito(acompanhamento.getUsuario().getId(), vicio, descricao, acompanhamento.getId());
         acompanhamento.setVicio(vicio);
         acompanhamento.setDescricao(descricao);
-        acompanhamento.setGastoDiario(gastoDiario);
+        acompanhamento.setGasto(gasto);
     }
 
     private void espelharNoUsuario(Usuario usuario, Acompanhamento principal) {
@@ -160,6 +159,7 @@ public class AcompanhamentoService {
 
     private AcompanhamentoResponse converter(Acompanhamento a, boolean principal) {
         return new AcompanhamentoResponse(a.getId(), a.getVicio().name(), a.nome(), a.getGastoDiario(),
+            a.getGastoValor(), a.getGastoPeriodoDias(),
             a.getDataInicio(), principal, resumir(a));
     }
 

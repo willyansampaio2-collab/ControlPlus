@@ -1,5 +1,6 @@
 package br.edu.controlplus;
 
+import br.edu.controlplus.dto.Gasto;
 import br.edu.controlplus.model.*;
 import br.edu.controlplus.repository.*;
 import br.edu.controlplus.seguranca.TokenService;
@@ -51,7 +52,7 @@ class GamificacaoIntegrationTest {
         novo.setVicio(Vicio.CIGARRO);
         usuario = usuarios.saveAndFlush(novo);
         principal = acompanhamentos.saveAndFlush(
-            new Acompanhamento(usuario, Vicio.CIGARRO, null, new BigDecimal("12.50"), hoje.minusDays(10)));
+            new Acompanhamento(usuario, Vicio.CIGARRO, null, new Gasto(new BigDecimal("12.50"), 1), hoje.minusDays(10)));
         mvc = MockMvcBuilders.webAppContextSetup(contexto).apply(springSecurity())
             .defaultRequest(get("/").with(r -> {
                 r.addHeader("Authorization", "Bearer " + tokens.gerar(usuario.getId()).valor());
@@ -151,7 +152,7 @@ class GamificacaoIntegrationTest {
     }
 
     @Test void semGastoDiarioEconomiaENula() throws Exception {
-        principal.setGastoDiario(null);
+        principal.setGasto(Gasto.NENHUM);
         acompanhamentos.saveAndFlush(principal);
         mvc.perform(get(url() + "/progressos/resumo"))
             .andExpect(status().isOk())
@@ -166,6 +167,36 @@ class GamificacaoIntegrationTest {
         dados.put("gastoDiario", -1);
         mvc.perform(put(url()).contentType(APPLICATION_JSON).content(json.writeValueAsString(dados)))
             .andExpect(status().isBadRequest());
+    }
+
+    // Vape de R$ 120 que dura uma semana: 14 dias sem recaída = 2 semanas = R$ 240,00.
+    @Test void gastoSemanalCalculaEconomiaPorSemana() throws Exception {
+        Map<String, Object> dados = new HashMap<>(Map.of("vicio", "OUTRO", "descricao", "Vape",
+            "gastoValor", 120, "gastoPeriodoDias", 7));
+        String resposta = mvc.perform(post(url() + "/acompanhamentos").contentType(APPLICATION_JSON)
+                .content(json.writeValueAsString(dados)))
+            .andExpect(status().isCreated())
+            .andExpect(jsonPath("$.gastoValor").value(120))
+            .andExpect(jsonPath("$.gastoPeriodoDias").value(7))
+            .andExpect(jsonPath("$.gastoDiario").value(17.14))
+            .andReturn().getResponse().getContentAsString();
+        Acompanhamento vape = acompanhamentos.findById(json.readTree(resposta).get("id").asLong()).orElseThrow();
+        assertThat(vape.economia(14)).isEqualByComparingTo("240.00");
+        assertThat(vape.economia(3)).isEqualByComparingTo("51.43");
+
+        dados.put("gastoPeriodoDias", 0);
+        mvc.perform(put(url() + "/acompanhamentos/" + vape.getId()).contentType(APPLICATION_JSON)
+                .content(json.writeValueAsString(dados)))
+            .andExpect(status().isBadRequest());
+    }
+
+    // Versões antigas do app só mandam gastoDiario: vale como período de 1 dia.
+    @Test void gastoDiarioAntigoViraPeriodoDeUmDia() throws Exception {
+        mvc.perform(post(url() + "/acompanhamentos").contentType(APPLICATION_JSON).content(novoVicio("ALCOOL", null)))
+            .andExpect(status().isCreated())
+            .andExpect(jsonPath("$.gastoValor").value(5))
+            .andExpect(jsonPath("$.gastoPeriodoDias").value(1))
+            .andExpect(jsonPath("$.gastoDiario").value(5));
     }
 
     String novoVicio(String vicio, String descricao) throws Exception {
@@ -241,7 +272,7 @@ class GamificacaoIntegrationTest {
         outro.setMetaDias(3);
         outro.setDataInicio(hoje);
         outro = usuarios.saveAndFlush(outro);
-        Acompanhamento alheio = acompanhamentos.saveAndFlush(new Acompanhamento(outro, Vicio.ALCOOL, null, null, hoje));
+        Acompanhamento alheio = acompanhamentos.saveAndFlush(new Acompanhamento(outro, Vicio.ALCOOL, null, Gasto.NENHUM, hoje));
         Map<String, Object> dia = new HashMap<>(Map.of("data", hoje.toString(), "metaCumprida", true,
             "acompanhamentoId", alheio.getId()));
         mvc.perform(post(url() + "/progressos").contentType(APPLICATION_JSON).content(json.writeValueAsString(dia)))

@@ -21,6 +21,7 @@ import { Global } from "../../src/styles/global";
 import { serieSemana } from "../../src/utils/estatisticas";
 import { fraseDoDia } from "../../src/utils/frases";
 import { inicioSemRecaida } from "../../src/utils/gamificacao";
+import { descreverPeriodo, economiaNaUnidade } from "../../src/utils/gasto";
 import { formatarMoeda } from "../../src/utils/moeda";
 
 // Mensagem do banner de acordo com o momento do usuário.
@@ -64,10 +65,17 @@ export default function Home() {
           {resumo?.economia != null ? (
             <Text style={styles.economia}>
               💰 {formatarMoeda(resumo.economia)} <Text style={styles.legenda}>economizados nos dias sem recaída</Text>
+              {/* Com gasto semanal/mensal, mostra também na mesma unidade (ex.: "2 semanas"). */}
+              {ativo.gastoValor != null && ativo.gastoPeriodoDias > 1 && (
+                <Text style={styles.legenda}>
+                  {"\n"}= {economiaNaUnidade(resumo.economia, ativo.gastoValor, ativo.gastoPeriodoDias)} de gasto ({formatarMoeda(ativo.gastoValor)}{" "}
+                  {descreverPeriodo(ativo.gastoPeriodoDias)})
+                </Text>
+              )}
             </Text>
           ) : (
             <TouchableOpacity onPress={() => router.push("/vicios")}>
-              <Text style={styles.link}>Informe quanto gastava por dia para ver a economia</Text>
+              <Text style={styles.link}>Informe quanto gastava (por dia, semana ou mês) para ver a economia</Text>
             </TouchableOpacity>
           )}
         </Cartao>
