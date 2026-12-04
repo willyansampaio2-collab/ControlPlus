@@ -35,11 +35,14 @@ const BASE = process.env.EXPO_BASE_URL ?? "";
 // - text-size-adjust impede o navegador de aumentar o texto sozinho;
 // - touch-action deixa só rolar (sem pinça e sem duplo toque para ampliar);
 // - campos com fonte de 16px: com menos que isso o iPhone amplia a tela ao
-//   tocar no campo e ela continua ampliada depois (o "abre com zoom").
+//   tocar no campo e ela continua ampliada depois (o "abre com zoom");
+// - barra de rolagem escondida (a rolagem continua funcionando), como num app.
 const estiloSemZoom = `
 body{background-color:#05031A;}
 html,body{-webkit-text-size-adjust:100%;text-size-adjust:100%;touch-action:pan-x pan-y;}
 input,textarea,select{font-size:16px !important;}
+*{scrollbar-width:none;-ms-overflow-style:none;}
+*::-webkit-scrollbar{display:none;width:0;height:0;}
 `;
 
 // O Safari do iPhone ignora user-scalable=no; estes eventos bloqueiam a pinça nele.
