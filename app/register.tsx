@@ -5,7 +5,7 @@ import Campo from "../src/components/Campo";
 import Logo from "../src/components/Logo";
 import PrimaryButton from "../src/components/PrimaryButton";
 import Tela from "../src/components/Tela";
-import VicioSelector from "../src/components/VicioSelector";
+import VicioSelector, { VICIOS_PADRAO } from "../src/components/VicioSelector";
 import { useAuth } from "../src/context/AuthContext";
 import { useCarregar } from "../src/hooks/useCarregar";
 import { ApiError } from "../src/services/api";
@@ -83,17 +83,13 @@ export default function RegisterScreen() {
       <Campo icone="lock-outline" senha placeholder="Confirmar senha" value={confirmarSenha} onChangeText={setConfirmarSenha} />
 
       {/* Além do modelo: o app precisa saber o que acompanhar e por quantos dias. */}
-      {catalogo.dados ? (
-        <VicioSelector
-          opcoes={catalogo.dados}
-          valor={vicio}
-          descricao={vicioDescricao}
-          onChange={setVicio}
-          onDescricao={setVicioDescricao}
-        />
-      ) : (
-        catalogo.erro && <Text style={Global.erro}>{catalogo.erro}</Text>
-      )}
+      <VicioSelector
+        opcoes={catalogo.dados ?? VICIOS_PADRAO}
+        valor={vicio}
+        descricao={vicioDescricao}
+        onChange={setVicio}
+        onDescricao={setVicioDescricao}
+      />
       <Campo
         icone="bullseye-arrow"
         placeholder="Meta em dias (ex.: 30)"

@@ -6,7 +6,7 @@ import Cartao from "../../src/components/Cartao";
 import Icone from "../../src/components/Icone";
 import PrimaryButton from "../../src/components/PrimaryButton";
 import Tela from "../../src/components/Tela";
-import VicioSelector, { ICONES } from "../../src/components/VicioSelector";
+import VicioSelector, { ICONES, VICIOS_PADRAO } from "../../src/components/VicioSelector";
 import { useAuth, useSessao } from "../../src/context/AuthContext";
 import { useVicioAtivo } from "../../src/context/VicioAtivoContext";
 import { useCarregar } from "../../src/hooks/useCarregar";
@@ -126,17 +126,15 @@ export default function Vicios() {
       ))}
 
       <Text style={Global.secao}>Adicionar vício</Text>
-      {catalogo.dados && (
-        <VicioSelector
-          titulo="Qual vício você quer acompanhar também?"
-          opcoes={catalogo.dados}
-          ocultar={usados}
-          valor={vicio}
-          descricao={descricao}
-          onChange={setVicio}
-          onDescricao={setDescricao}
-        />
-      )}
+      <VicioSelector
+        titulo="Qual vício você quer acompanhar também?"
+        opcoes={catalogo.dados ?? VICIOS_PADRAO}
+        ocultar={usados}
+        valor={vicio}
+        descricao={descricao}
+        onChange={setVicio}
+        onDescricao={setDescricao}
+      />
       <Campo icone="cash" value={gasto} onChangeText={setGasto} keyboardType="decimal-pad" placeholder="Quanto gastava por dia? (opcional, R$)" />
       <PrimaryButton titulo="Adicionar" icone="plus" onPress={adicionar} carregando={enviando} />
       {mensagem !== "" && <Text style={Global.erro}>{mensagem}</Text>}

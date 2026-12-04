@@ -5,7 +5,7 @@ import CabecalhoTela from "../../src/components/CabecalhoTela";
 import Campo from "../../src/components/Campo";
 import PrimaryButton from "../../src/components/PrimaryButton";
 import Tela from "../../src/components/Tela";
-import VicioSelector from "../../src/components/VicioSelector";
+import VicioSelector, { VICIOS_PADRAO } from "../../src/components/VicioSelector";
 import { useAuth, useSessao } from "../../src/context/AuthContext";
 import { useCarregar } from "../../src/hooks/useCarregar";
 import { usuarios, vicios } from "../../src/services/controlplus";
@@ -67,15 +67,13 @@ export default function EditarPerfil() {
       <Text style={Global.rotulo}>Quanto gastava por dia com o vício (R$)</Text>
       <Campo icone="cash" value={gasto} onChangeText={setGasto} keyboardType="decimal-pad" placeholder="Ex.: 12,50 (opcional)" />
 
-      {catalogo.dados && (
-        <VicioSelector
-          opcoes={catalogo.dados}
-          valor={vicio}
-          descricao={vicioDescricao}
-          onChange={setVicio}
-          onDescricao={setVicioDescricao}
-        />
-      )}
+      <VicioSelector
+        opcoes={catalogo.dados ?? VICIOS_PADRAO}
+        valor={vicio}
+        descricao={vicioDescricao}
+        onChange={setVicio}
+        onDescricao={setVicioDescricao}
+      />
 
       <PrimaryButton titulo="Salvar" seta onPress={salvar} carregando={enviando} />
       {mensagem !== "" && <Text style={Global.erro}>{mensagem}</Text>}

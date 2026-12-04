@@ -3,18 +3,11 @@ import { Colors } from "../styles/colors";
 import { Fontes } from "../styles/fontes";
 import type { VicioOpcao } from "../types/api";
 import Campo from "./Campo";
-import Icone, { NomeIcone } from "./Icone";
+import Icone from "./Icone";
 
-// Ícone de cada código do catálogo da API (GET /vicios).
-export const ICONES: Record<string, NomeIcone> = {
-  CIGARRO: "smoking",
-  ALCOOL: "glass-wine",
-  APOSTAS: "dice-5-outline",
-  REDES_SOCIAIS: "cellphone",
-  JOGOS: "controller-classic-outline",
-  ACUCAR: "candy-outline",
-  OUTRO: "dots-horizontal",
-};
+// ICONES e VICIOS_PADRAO ficam em utils (sem React, para os testes) e são reexportados aqui.
+import { ICONES } from "../utils/catalogoVicios";
+export { ICONES, VICIOS_PADRAO } from "../utils/catalogoVicios";
 
 type Props = {
   opcoes: VicioOpcao[];
