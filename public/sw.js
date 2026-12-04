@@ -1,7 +1,7 @@
 // Service worker do PWA ControlPlus.
 // - Guarda os arquivos do app (HTML, JS, imagens) para abrir rápido e sem rede.
 // - NÃO guarda respostas da API: os dados do usuário sempre vêm do servidor.
-const CACHE = "controlplus-v3";
+const CACHE = "controlplus-v4";
 // Pasta onde o app está publicado ("/" localmente, "/ControlPlus/" no GitHub Pages).
 const INICIO = new URL(self.registration.scope).pathname;
 

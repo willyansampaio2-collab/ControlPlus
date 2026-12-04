@@ -9,7 +9,7 @@ export default function Root({ children }: PropsWithChildren) {
       <head>
         <meta charSet="utf-8" />
         <meta httpEquiv="X-UA-Compatible" content="IE=edge" />
-        <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no, viewport-fit=cover" />
+        <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, shrink-to-fit=no, viewport-fit=cover" />
         <meta name="theme-color" content="#9D4EDD" />
         <meta name="description" content="Acompanhe e controle vícios e hábitos prejudiciais." />
         <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -18,8 +18,9 @@ export default function Root({ children }: PropsWithChildren) {
         <link rel="manifest" href={`${BASE}/manifest.json`} />
         <link rel="apple-touch-icon" href={`${BASE}/icons/apple-touch-icon.png`} />
         <ScrollViewStyleReset />
-        <style dangerouslySetInnerHTML={{ __html: "body{background-color:#05031A;}" }} />
+        <style dangerouslySetInnerHTML={{ __html: estiloSemZoom }} />
         <script dangerouslySetInnerHTML={{ __html: registrarServiceWorker }} />
+        <script dangerouslySetInnerHTML={{ __html: bloquearZoom }} />
       </head>
       <body>{children}</body>
     </html>
@@ -28,6 +29,28 @@ export default function Root({ children }: PropsWithChildren) {
 
 // Caminho de publicação (ex.: "/ControlPlus" no GitHub Pages); vazio localmente.
 const BASE = process.env.EXPO_BASE_URL ?? "";
+
+// Sem zoom no app web/PWA (o app já é desenhado para o tamanho do celular):
+// - o viewport acima trava a escala em 1;
+// - text-size-adjust impede o navegador de aumentar o texto sozinho;
+// - touch-action deixa só rolar (sem pinça e sem duplo toque para ampliar);
+// - campos com fonte de 16px: com menos que isso o iPhone amplia a tela ao
+//   tocar no campo e ela continua ampliada depois (o "abre com zoom").
+const estiloSemZoom = `
+body{background-color:#05031A;}
+html,body{-webkit-text-size-adjust:100%;text-size-adjust:100%;touch-action:pan-x pan-y;}
+input,textarea,select{font-size:16px !important;}
+`;
+
+// O Safari do iPhone ignora user-scalable=no; estes eventos bloqueiam a pinça nele.
+const bloquearZoom = `
+["gesturestart","gesturechange","gestureend"].forEach(function (nome) {
+  document.addEventListener(nome, function (e) { e.preventDefault(); }, { passive: false });
+});
+document.addEventListener("touchmove", function (e) {
+  if (e.touches && e.touches.length > 1) e.preventDefault();
+}, { passive: false });
+`;
 
 const registrarServiceWorker = `
 if ("serviceWorker" in navigator) {
