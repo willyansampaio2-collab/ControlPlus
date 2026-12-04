@@ -85,9 +85,17 @@ describe("nivelDoXp", () => {
 describe("inicioSemRecaida e contarGatilhos", () => {
   it("conta a partir do dia seguinte à última recaída", () => {
     const registros = [dia("2026-11-28", false), dia("2026-11-29"), dia("2026-11-30", false), dia("2026-12-01")];
-    expect(inicioSemRecaida(registros, "2026-11-01")).toBe("2026-12-01");
-    expect(inicioSemRecaida([dia("2026-12-01")], "2026-11-20")).toBe("2026-11-20");
-    expect(inicioSemRecaida([dia("2026-12-31", false)], "2026-11-20")).toBe("2027-01-01");
+    expect(inicioSemRecaida(registros)).toBe("2026-12-01");
+    expect(inicioSemRecaida([dia("2026-12-31", false)])).toBe("2027-01-01");
+  });
+
+  it("sem recaída, conta desde a 0h do primeiro registro (não da criação da conta)", () => {
+    expect(inicioSemRecaida([dia("2026-12-04")])).toBe("2026-12-04");
+    expect(inicioSemRecaida([dia("2026-12-04"), dia("2026-12-02"), dia("2026-12-03")])).toBe("2026-12-02");
+  });
+
+  it("sem registros, o contador não começa", () => {
+    expect(inicioSemRecaida([])).toBeNull();
   });
 
   it("agrupa os gatilhos das recaídas", () => {
