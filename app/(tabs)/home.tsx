@@ -13,6 +13,8 @@ import PrimaryButton from "../../src/components/PrimaryButton";
 import SeletorVicios from "../../src/components/SeletorVicios";
 import Tela from "../../src/components/Tela";
 import { useProgresso } from "../../src/hooks/useProgresso";
+import { useReduzirMovimento } from "../../src/hooks/useReduzirMovimento";
+import CompanheiroAnimado from "../../src/mascote/CompanheiroAnimado";
 import { Colors } from "../../src/styles/colors";
 import { Fontes } from "../../src/styles/fontes";
 import { Global } from "../../src/styles/global";
@@ -33,6 +35,7 @@ export default function Home() {
   const { usuario, vicios, ativo, resumo, registros, gamificacao, registroDeHoje, erro, carregando } = useProgresso();
   const primeiroNome = usuario.nome.trim().split(" ")[0];
   const serie = serieSemana(registros ?? []);
+  const reduzirMovimento = useReduzirMovimento();
   const banner = incentivo(resumo?.sequenciaAtual ?? 0, registroDeHoje !== null, registroDeHoje?.metaCumprida === false);
 
   return (
@@ -106,7 +109,9 @@ export default function Home() {
 
       <TouchableOpacity activeOpacity={0.8} onPress={() => router.push(registroDeHoje ? "/stats" : "/registrar")}>
         <Cartao style={styles.banner}>
-          <Text style={styles.foguete}>🚀</Text>
+          {/* Companheiro ControlPlus no estado neutro: a reação feliz/triste aparece só
+              depois de um registro confirmado e some ao fechar (ver ProgressMascotModal). */}
+          <CompanheiroAnimado estado="neutral" altura={72} animar={!reduzirMovimento} />
           <View style={{ flex: 1 }}>
             <Text style={styles.bannerTitulo}>{banner.titulo}</Text>
             <Text style={styles.bannerTexto}>{banner.texto}</Text>
@@ -155,7 +160,6 @@ const styles = StyleSheet.create({
   numero: { color: Colors.text, fontFamily: Fontes.semi, fontSize: 19 },
   legenda: { color: Colors.textSecondary, fontFamily: Fontes.normal, fontSize: 12, marginTop: 2 },
   banner: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 14 },
-  foguete: { fontSize: 28 },
   bannerTitulo: { color: Colors.text, fontFamily: Fontes.media, fontSize: 14 },
   bannerTexto: { color: Colors.textSecondary, fontFamily: Fontes.normal, fontSize: 12 },
   grafico: { marginTop: 14 },
